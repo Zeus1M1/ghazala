@@ -113,7 +113,7 @@ const invGoods=x=>x.lines.reduce((s,l)=>s+l.q*l.pr,0)-(+x.disc||0);
 const liveI=()=>I.filter(x=>!x.void);
 /* العدد ويا الكلمة بالعربي: مادة وحدة، مادتين، 3 مواد، 11 مادة */
 const W_={m:['مادة','مادة وحدة','مادتين','مواد'],c:['زبون','زبون واحد','زبونين','زبائن'],i:['فاتورة','فاتورة وحدة','فاتورتين','فواتير'],k:['كارتونة','كارتونة وحدة','كارتونتين','كراتين']};
-const nW=(n,w)=>{n=Math.round(+n||0);const t=W_[w];return n===1?t[1]:n===2?t[2]:n>=3&&n<=10?n+' '+t[3]:f0(n)+' '+t[0]};
+const nW=(n,w)=>{n=Math.round(+n||0);const t=W_[w];return n===0?'ولا '+t[0]:n===1?t[1]:n===2?t[2]:n>=3&&n<=10?n+' '+t[3]:f0(n)+' '+t[0]};
 const nextNo=()=>'INV-'+String((+S.invSeq||0)+1).padStart(4,'0');
 const newInv=()=>({cu:C.findIndex(c=>!c.gone),lines:P.length?[{k:P[0].k,q:12}]:[],disc:0,paid:0,cur:'IQD',dl:{z:'',ctn:null,rate:null}});
 

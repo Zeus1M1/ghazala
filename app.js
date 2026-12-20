@@ -205,7 +205,7 @@ function imp(){
    <p class="note" style="margin:0">انحطت الأرقام تحت. راجعها، وصلّح أي رقم غلط.</p>`:'<p class="note" style="margin:0">التطبيق يقرا سعر المتر المكعب لكل لون، وحجم كل لون، ومبلغ الشحن والعمولة، ويحطهن تحت حتى تراجعهن. إذا الملف صورة، تنكتب الأرقام بالإيد.</p>'}
   <label class="btn full">${svg('import')}${pd?'رفع ملف ثاني':'رفع ملف أسعار الشحن'}<input type="file" id="pfile" accept=".pdf,application/pdf" style="display:none"></label></div>
   <div class="seg" role="group" aria-label="طريقة سعر الشحن" style="margin-bottom:10px"><button data-act="smode" data-v="cat" class="${cm?'on':''}">حسب اللون</button><button data-act="smode" data-v="single" class="${cm?'':'on'}">سعر واحد</button></div>
-  <div class="card stack">${cm?`<b>سعر المتر المكعب لكل لون (دولار)</b><div class="list">${G.map(g=>`<div class="it">${sw(g.f)}<div class="nm" style="flex:1"><b>${esc(g.n)}<span class="mut" style="font-weight:500"> · ${FAMN[g.f]}</span></b><small>${nW(g.L.length,'m')} · ${g.cbm.toFixed(3)} م³${g.L.length?' · $'+f0(shipBy(g)):''}${g.L.length&&!(+sh.cr[g.id]>0)?' · <span style="color:var(--warn)">بلا سعر</span>':''}</small></div><input class="crin" id="cr-${g.id}" type="number" inputmode="decimal" min="0" data-f="cr.${g.id}" value="${sh.cr[g.id]??''}" aria-label="سعر المتر المكعب لـ ${esc(g.n)}"></div>`).join('')}</div>
+  <div class="card stack">${cm?`<b>سعر المتر المكعب لكل لون (دولار)</b><div class="list">${G.map(g=>`<div class="it">${sw(g.f)}<div class="nm" style="flex:1"><b>${esc(g.n)}<span class="mut" style="font-weight:500"> · ${FAMN[g.f]}</span></b><small>${g.L.length?nW(g.L.length,'m')+' · '+g.cbm.toFixed(3)+' م³':'ما بيه مواد بهالحاوية'}${g.L.length?' · $'+f0(shipBy(g)):''}${g.L.length&&!(+sh.cr[g.id]>0)?' · <span style="color:var(--warn)">بلا سعر</span>':''}</small></div><input class="crin" id="cr-${g.id}" type="number" inputmode="decimal" min="0" data-f="cr.${g.id}" value="${sh.cr[g.id]??''}" aria-label="سعر المتر المكعب لـ ${esc(g.n)}"></div>`).join('')}</div>
   <p class="note" style="margin:-4px 0 0">= ${f0(r.extra)} دولار شحن هالحاوية، كل مادة حسب لونها وحجم كراتينها.</p>`
   :`<label>سعر المتر المكعب لحد بغداد (دولار)<input id="cost0" type="number" inputmode="decimal" data-f="cost.0" value="${sh.costs[0].a}"></label>
   <p class="note" style="margin:-4px 0 0">× ${tCbm(sh).toFixed(3)} متر مكعب = ${f0(r.extra)} دولار شحن هالحاوية</p>`}
@@ -560,6 +560,7 @@ ph.addEventListener('change',async e=>{
  if(save)commit(save);
  draw();
 });
+ph.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id&&t.id.startsWith('pay')){e.preventDefault();const b=t.parentNode.querySelector('[data-act="pay"]');if(b)b.click()}});
 ph.addEventListener('input',e=>{const id=e.target.id;if(id==='q'||id==='cq'){if(id==='q')q=e.target.value;else cq=e.target.value;const v=e.target.value;draw();const el=$(id);if(el){el.focus();el.setSelectionRange(v.length,v.length)}}});
 addEventListener('hashchange',async()=>{const c=readConnectHash();if(c===false){toast('رابط الربط ناقص. انسخه كله مرة ثانية.');return}if(c){route();if(await loadRemote()){toast('انربط بالشيت.');draw()}return}route()});
 
