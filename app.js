@@ -12,8 +12,8 @@ const emptyBox=(t,s,btn)=>`<div class="card empty"><b>${t}</b><span class="mut">
 function connect(){
  return ['ربط التطبيق','بشيت گوگل','',`<div class="card stack"><p style="margin:0">التطبيق يحفظ كل شي بشيت گوگل بحسابك. افتح <b>رابط الربط</b> اللي يطلع من الـApps Script على هالموبايل، والتطبيق يرتبط لوحده.</p>
  <p class="note" style="margin:0">أو الصق الرابط والمفتاح هنا:</p>
- <label>رابط الـApps Script (ينتهي بـ exec)<input id="cf-api" dir="ltr" value="${esc(CFG?CFG.api:'')}" placeholder="https://script.google.com/macros/s/…/exec"></label>
- <label>المفتاح<input id="cf-key" dir="ltr" value="${esc(CFG?CFG.key:'')}" autocomplete="off"></label>
+ <label>رابط الربط كله، أو رابط الـApps Script<input id="cf-api" dir="ltr" value="${esc(CFG?CFG.api:'')}" placeholder="https://…" autocomplete="off"></label>
+ <label>المفتاح (إذا لصقت رابط الربط، اتركه فارغ)<input id="cf-key" dir="ltr" value="${esc(CFG?CFG.key:'')}" autocomplete="off"></label>
  <button class="btn p full" data-act="cf-save">ربط</button></div>`];
 }
 function home(){
@@ -378,7 +378,8 @@ ph.addEventListener('click',async e=>{
  const a=b.dataset.act,i=+b.dataset.i;
  if(a==='close'){if(e.target===b||b.dataset.v==='x'){sheet='';W=null;draw()}}
  else if(a==='syncnow'){if(OUT.length)flush();else{await loadRemote();draw()}}
- else if(a==='cf-save'){const api_=$('cf-api').value.trim(),key=$('cf-key').value.trim();if(!/^https:\/\//.test(api_)||!key){toast('الصق الرابط والمفتاح.');return}setCfg(api_,key);toast('دا أربط…');if(await loadRemote()){toast('انربط بالشيت.');go('home')}else toast('ما گدرت أوصل: '+syncErr)}
+ else if(a==='cf-save'){let api_=$('cf-api').value.trim(),key=$('cf-key').value.trim();const pl=parseConnect(api_);if(pl){api_=pl.api;key=pl.key}else if(pl===false){toast('رابط الربط ناقص. انسخه كله مرة ثانية.');return}
+  if(!/^https:\/\//.test(api_)||!key){toast('الصق رابط الربط كله، أو الرابط والمفتاح.');return}setCfg(api_,key);toast('دا أربط…');if(await loadRemote()){toast('انربط بالشيت.');go('home')}else toast('ما گدرت أوصل: '+syncErr)}
  else if(a==='reload'){if(await loadRemote())toast('تحدثت البيانات من الشيت.');draw()}
  else if(a==='item'){sel=b.dataset.k;if(view!=='item')from=view;go('item')}
  else if(a==='openinv'){selInv=b.dataset.n;go('invview')}
@@ -531,7 +532,7 @@ ph.addEventListener('change',async e=>{
  draw();
 });
 ph.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;draw();const el=$('q');if(el){el.focus();el.setSelectionRange(q.length,q.length)}}});
-addEventListener('hashchange',route);
+addEventListener('hashchange',async()=>{const c=readConnectHash();if(c===false){toast('رابط الربط ناقص. انسخه كله مرة ثانية.');return}if(c){route();if(await loadRemote()){toast('انربط بالشيت.');draw()}return}route()});
 
 async function importFile(file){
  ensureDraft();if(DR().saved){SH.push(newDraft());ci=SH.length-1}
@@ -560,11 +561,11 @@ async function takeShared(){
 }
 
 async function start(){
- readConnectHash();
+ const c0=readConnectHash();
  loadLocal();
  const j=SH.findIndex(x=>!x.saved);ci=j>=0?j:SH.length-1;
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
- route();
+ route();if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
  if(CFG){const ok=await loadRemote();const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;if(ok||OUT.length)draw();flush()}
  takeShared();
  addEventListener('online',()=>flush());

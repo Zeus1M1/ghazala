@@ -95,8 +95,16 @@ async function loadRemote(){
  catch(e){setSync('bad',e.offline?'ماكو إنترنت':e.message);return false}
 }
 function setCfg(api,key){CFG={api:String(api).trim(),key:String(key).trim()};lsSet(LS.cfg,CFG)}
-function readConnectHash(){
- const m=location.hash.match(/connect=([A-Za-z0-9_\-=]+)/);if(!m)return false;
- try{const s=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const o=JSON.parse(decodeURIComponent(escape(s)));if(o.api&&o.key){setCfg(o.api,o.key);history.replaceState(null,'',location.pathname+location.search+'#home');return true}}catch(e){}
+/* رابط الربط: يقبل الرابط حتى لو الواتساب أو المتصفح رمّز علامة = أو شال الحشو من آخره */
+function parseConnect(text){
+ let t=String(text||'');try{t=decodeURIComponent(t)}catch(e){}
+ const m=t.match(/(?:connect|[?&]c)=([A-Za-z0-9_\-+\/]+)/);if(!m)return null;
+ let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+ try{const o=JSON.parse(decodeURIComponent(escape(atob(b))));if(o&&o.api&&o.key)return o}catch(e){}
  return false;
+}
+function readConnectHash(){
+ const o=parseConnect(location.href);if(o===null)return null;
+ history.replaceState(null,'',location.pathname+'#home');
+ if(!o)return false;setCfg(o.api,o.key);return true;
 }
