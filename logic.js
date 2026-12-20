@@ -148,6 +148,6 @@ function checks(sh,ci){
  if(sh.mode==='cat'){const G=catGroups(sh).filter(g=>g.L.length),un=L.filter(l=>!l.cat);
    ok.push([!un.length,'ألوان الشحن: '+(G.map(g=>g.n+' '+g.L.length).join('، ')||'—')+(un.length?'، وبلا نوع '+un.length:'')]);
    if(un.length)warn.push({t:`${un.length===1?'سطر واحد لونه':un.length+' سطور لونها'} مو من ألوان شركة الشحن (${[...new Set(un.map(l=>FAMN[fam(l.col)]))].join('، ')}): ${un.map(l=>{const p=known(l.cn);return p?p.ar:l.cn}).join('، ')}. اختار نوع شحنها بالخطوة 5.`})}
- L.forEach(l=>{if(/^[\d.]+$/.test(l.cn))warn.push({t:`المادة ${l.cn} ما عدها اسم بالشيت.${l.img?' صورتها تبين شنو هي.':''}`})});
+ L.forEach(l=>{if(/^[\d.]+$/.test(l.cn)&&!known(l.cn))warn.push({t:`المادة ${l.cn} ما عدها اسم بالشيت.${l.img?' صورتها تبين شنو هي.':''}`})});
  return {ok,warn};
 }
