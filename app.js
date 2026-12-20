@@ -347,12 +347,15 @@ function go(v){if(location.hash==='#'+v)route();else location.hash=v}
 function route(){const h=location.hash.slice(1).split(/[?&=]/)[0];view=R[h]?h:'home';if(!CFG&&view!=='connect')view='connect';sheet=pendSheet;pendSheet='';if(view!=='customers'){addc=false;retInv=false;ec=-1;dc=-1}draw();$('main').scrollTop=0}
 
 /* ---------- الإشعارات ---------- */
+async function showLocal(title,o){const reg=await navigator.serviceWorker.ready;
+ try{(await reg.getNotifications({tag:o.tag})).forEach(n=>n.close())}catch(e){}
+ return reg.showNotification(title,Object.assign({icon:'icons/icon-192.png',badge:'icons/badge-96.png',lang:'ar',dir:'rtl'},o))}
+const devId=()=>{let d=lsGet('gz.dev','');if(!d){d=uid();lsSet('gz.dev',d)}return d};
 const lowMap=ks=>Object.fromEntries(ks.filter(prod).map(k=>[k,low(prod(k))]));
 async function notifyLow(before){
  try{const nl=Object.keys(before).filter(k=>!before[k]&&prod(k)&&low(prod(k)));
   if(!nl.length||!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;
-  const reg=await navigator.serviceWorker.ready;
-  nl.forEach(k=>{const p=prod(k);reg.showNotification('قربت تخلص: '+p.ar,{body:'باقي '+dz(p.stock)+'، والحد '+dz(minOf(p))+'.',tag:'low-'+k,icon:'icons/icon-192.png',badge:'icons/badge-96.png',lang:'ar',dir:'rtl',data:{link:'./#stock'}})})}catch(e){}
+  for(const k of nl){const p=prod(k);await showLocal('قربت تخلص: '+p.ar,{body:'باقي '+dz(p.stock)+'، والحد '+dz(minOf(p))+'.',tag:'low-'+k,data:{link:'./#stock'}})}}catch(e){}
 }
 const FB='https://www.gstatic.com/firebasejs/10.12.2/';
 async function enablePush(){
@@ -367,7 +370,7 @@ async function enablePush(){
   const reg=await navigator.serviceWorker.ready;
   const tok=await firebase.messaging().getToken({vapidKey:r.vapid,serviceWorkerRegistration:reg});
   if(!tok)throw new Error('no token');
-  await api('token',{token:tok,ua:navigator.userAgent});lsSet('gz.push',tok);toast('تشغلت الإشعارات على هالموبايل.')}
+  await api('token',{token:tok,ua:navigator.userAgent,dev:devId()});lsSet('gz.push',tok);toast('تشغلت الإشعارات على هالموبايل.')}
  catch(e){toast('الإشعارات المحلية شغالة، بس Firebase ما اشتغل: '+(e.message||e))}
 }
 
@@ -433,8 +436,10 @@ ph.addEventListener('click',async e=>{
  else if(a==='voidask'){selInv=b.dataset.n;sheet='void';draw()}
  else if(a==='voidyes')voidInv(b.dataset.n);
  else if(a==='push')enablePush();
- else if(a==='pushtest'){try{const r=await api('testpush');toast(r.ok?'انرسل إشعار تجربة.':(r.err||'ما انرسل.'))}catch(err){
-   try{const reg=await navigator.serviceWorker.ready;reg.showNotification('غزالة بيوتي',{body:'الإشعارات شغالة على هالموبايل ✓',tag:'test',icon:'icons/icon-192.png'});toast('هذا إشعار من الموبايل. إشعارات Firebase: '+err.message)}catch(e2){toast(err.message)}}}
+ else if(a==='pushtest'){if(busy)return;busy='push';b.disabled=true;
+  try{const r=await api('testpush');toast(r.ok?'انرسل إشعار تجربة.':(r.err||'ما انرسل.'))}catch(err){
+   try{await showLocal('غزالة بيوتي',{body:'الإشعارات شغالة على هالموبايل ✓',tag:'test'});toast('هذا إشعار من الموبايل. إشعارات Firebase: '+err.message)}catch(e2){toast(err.message)}}
+  setTimeout(()=>{busy='';b.disabled=false},3000)}
 });
 
 function saveShip(){
