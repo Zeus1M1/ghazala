@@ -2,7 +2,18 @@
 'use strict';
 let justSaved=false,payc=-1,cq='',BIG={},ZOOM=null,FILE=null,ci=-1,from='stock',sel='',selInv='',view='home',q='',step=1,sheet='',fsec=-1,addc=false,retInv=false,ec=-1,dc=-1,rp='stock',per='m',W=null,pendSheet='',busy='',adj={k:'',dir:-1,q:'',why:'تالف'},PDFC={};
 const DR=()=>SH[ci];
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3600)}
+let UNDO=null,PV_WAIT=PREVIEW,goBack=false;
+function okFx(t){try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}const d=document.createElement('div');d.className='okfx';d.setAttribute('aria-hidden','true');d.innerHTML=`<div><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="44"/><path d="M29 49 l13 13 l25 -27"/></svg>${t?`<b>${esc(t)}</b>`:''}</div>`;$('phone').appendChild(d);setTimeout(()=>d.remove(),950)}
+function undoToast(t,undo,later){if(UNDO)UNDO.fin();const e=$('toast');clearTimeout(toast.t);
+ const hide=()=>{e.classList.remove('on');setTimeout(()=>{if(!UNDO)e.classList.remove('undo')},250)};
+ const u={fin(){if(UNDO!==u)return;UNDO=null;clearTimeout(u.t);if(later)later();hide()},back(){if(UNDO!==u)return;UNDO=null;clearTimeout(u.t);undo();hide()}};
+ e.innerHTML=`<span>${esc(t)}</span><button class="ub" data-act="undo">تراجع</button><i class="ubar"></i>`;e.classList.add('undo','on');u.t=setTimeout(()=>u.fin(),5000);UNDO=u}
+function countUp(root){if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ root.querySelectorAll('.kpi b,.legend b').forEach(el=>{if(el.children.length)return;const t=el.textContent;if(/\d-\d/.test(t))return;const m=t.match(/\d[\d,]*/);if(!m)return;const n=+m[0].replace(/,/g,'');if(!(n>=10)||(n>=1000&&!m[0].includes(',')))return;
+  const pre=t.slice(0,m.index),post=t.slice(m.index+m[0].length),t0=performance.now();
+  const st=now=>{if(!el.isConnected)return;const k=Math.min(1,(now-t0)/450),e=1-Math.pow(1-k,3);el.textContent=pre+Math.round(n*e).toLocaleString('en-US')+post;if(k<1)requestAnimationFrame(st)};el.textContent=pre+'0'+post;requestAnimationFrame(st)})}
+function placeInd(){const nv=$('nav'),a=nv.querySelector('a.on'),ind=nv.querySelector('.ind');if(!ind)return;if(!a||a.classList.contains('fab')||!nv.offsetParent){ind.style.opacity=0;return}const w=Math.round(a.offsetWidth*.45);ind.style.opacity=1;ind.style.width=w+'px';ind.style.transform=`translateX(${a.offsetLeft+(a.offsetWidth-w)/2}px)`}
+function toast(t){if(UNDO)UNDO.fin();const e=$('toast');e.classList.remove('undo');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3600)}
 const newDraft=()=>({id:'',date:'',saved:false,mode:'cat',cr:{...S.cr},com:S.com,co:{},cny:S.cny,iqd:S.iqd,file:'',from:'',costs:[{n:'سعر المتر المكعب لحد بغداد',a:S.cbmRate,cur:'USD',per:'cbm'}],lines:[],totals:null});
 function ensureDraft(){if(SH[ci]&&SH[ci].saved&&!justSaved)ci=-1;if(ci<0||!SH[ci]){const j=SH.findIndex(x=>!x.saved);if(j>=0)ci=j;else{SH.push(newDraft());ci=SH.length-1}}}
 const itemRow=(p,right,act)=>`<${act?`button class="it" data-act="${act}" data-k="${esc(p.k)}"`:'div class="it"'}>${pic(p.k)}<div class="nm" style="flex:1"><b>${esc(p.ar)}</b><small>${zh(p.k)}</small></div><div class="rt">${right}</div></${act?'button':'div'}>`;
@@ -18,14 +29,16 @@ function connect(){
  <button class="btn p full" data-act="cf-save">ربط</button></div>`];
 }
 function home(){
- if(CFG&&!loadedOnce&&!P.length&&!C.length&&!I.length){
+ if(PV_WAIT||(CFG&&!loadedOnce&&!P.length&&!C.length&&!I.length)){
   if(syncState==='bad')return [esc(S.biz),'','',`<div class="card empty"><b>ما گدرت أجيب البيانات من الشيت</b><span class="mut">${esc(syncErr)}</span><button class="btn p full" style="margin-top:12px" data-act="reload">جرّب مرة ثانية</button></div>`];
-  return [esc(S.biz),'دا يحمّل…','',`<div class="card empty" aria-busy="true"><span class="spin" aria-hidden="true"></span><b>دا أجيب البيانات من الشيت</b><span class="mut">ثواني بس.</span></div>`];
+  const kp=`<div class="card kpi"><i class="sk" style="width:60%;height:13px"></i><i class="sk" style="width:80%;height:20px;margin-top:10px"></i><i class="sk" style="width:45%;height:11px;margin-top:8px"></i></div>`;
+  const rw=`<div class="skrow"><i class="sk" style="width:44px;height:44px;border-radius:12px;flex:none"></i><div style="flex:1;display:grid;gap:8px"><i class="sk" style="width:55%;height:14px"></i><i class="sk" style="width:35%;height:11px"></i></div><i class="sk" style="width:56px;height:14px"></i></div>`;
+  return [esc(S.biz),'دا يحمّل…','',`<div aria-busy="true" aria-label="دا أجيب البيانات من الشيت"><div class="k2">${kp+kp+kp+kp}</div><i class="sk" style="height:48px;border-radius:14px;margin-top:10px"></i><div class="list" style="margin-top:18px">${rw+rw+rw}</div></div>`];
  }
  const val=P.reduce((s,p)=>s+stockVal(p),0),owe=C.reduce((s,c)=>s+(c.gone?0:Math.max(0,c.bal)),0);
  const mon=liveI().filter(x=>x.d.startsWith(monthKey())),lows=P.filter(low),dr=SH.find(x=>!x.saved&&x.lines.length);
  const intro=!P.length?emptyBox('أهلاً بغزالة بيوتي','ابدي باستيراد شيت الحاوية من الصين، والمخزن يتعبى لوحده.',`<button class="btn p full" style="margin-top:12px" data-go="import">${svg('import')}استيراد شيت</button>`):'';
- return [esc(S.biz),todayLong(),'',`${DEMO?'<div class="banner">هاي نسخة تجربة ببيانات وهمية. ما توصل للشيت.</div>':''}${!CFG?`<div class="banner">التطبيق مو مربوط بالشيت. <a href="#connect">اربطه</a></div>`:''}${intro}
+ return [esc(S.biz),todayLong(),'',`${DEMO&&!PREVIEW?'<div class="banner">هاي نسخة تجربة ببيانات وهمية. ما توصل للشيت.</div>':''}${!CFG?`<div class="banner">التطبيق مو مربوط بالشيت. <a href="#connect">اربطه</a></div>`:''}${intro}
  <div class="k2" style="${intro?'margin-top:10px':''}">
   <div class="card kpi hot"><span>قيمة البضاعة بالمخزن</span><b>${iqd(val)}</b><small>بالكلفة النهائية</small></div>
   <div class="card kpi"><span>ديون الزبائن</span><b>${iqd(owe)}</b><small>على ${nW(C.filter(c=>!c.gone&&c.bal>0).length,'c')}</small></div>
@@ -333,9 +346,11 @@ function draw(){
  $('hd').innerHTML=`${back?`<button class="back" data-go="${back}" aria-label="رجوع">${svg('back')}</button>`:''}<h1>${t}${sub?`<small>${sub}</small>`:''}</h1><button class="sync" id="sync" data-act="syncnow" aria-live="polite"></button>`;
  paintSync($('sync'));
  const on=TAB[view]||view;
- $('nav').innerHTML=TABS.map(x=>`<a href="#${x[0]}" class="${x[0]==='invoice'?'fab ':''}${x[0]===on?'on':''}" ${x[0]===on?'aria-current="page"':''}><span>${svg(x[0])}</span><span>${x[1]}</span></a>`).join('');
+ const nv=$('nav');if(!nv.dataset.b){nv.innerHTML=TABS.map(x=>`<a href="#${x[0]}" data-t="${x[0]}" class="${x[0]==='invoice'?'fab':''}"><span>${svg(x[0])}</span><span>${x[1]}</span></a>`).join('')+'<i class="ind"></i>';nv.dataset.b=1}
+ nv.querySelectorAll('a').forEach(a=>{const o=a.dataset.t===on;a.classList.toggle('on',o);if(o)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  $('main').innerHTML=h;
  $('sheet').innerHTML=sheetHtml();
+ placeInd();
  saveLocal();
 }
 function sheetHtml(){
@@ -360,7 +375,8 @@ function waText(x,url){const c=C[x.cu]||{ar:''},en=(x.lang||'ar')!=='ar',m=v=>mo
 
 function setCu(i){D.cu=i;if(!D.dl)D.dl={z:'',ctn:null,rate:null};if(D.dl.z){D.dl.z=C[i].z||'b';D.dl.rate=null}}
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
-function route(){const h=location.hash.slice(1).split(/[?&=]/)[0];view=R[h]?h:'home';if(!CFG&&view!=='connect')view='connect';sheet=pendSheet;pendSheet='';if(view!=='import')justSaved=false;if(view!=='customers'){addc=false;retInv=false;ec=-1;dc=-1;payc=-1}draw();$('main').scrollTop=0}
+function route(){const pv=view,pSub=$('phone').classList.contains('sub'),gb=goBack;goBack=false;const h=location.hash.slice(1).split(/[?&=]/)[0];view=R[h]?h:'home';if(!CFG&&view!=='connect')view='connect';sheet=pendSheet;pendSheet='';if(view!=='import')justSaved=false;if(view!=='customers'){addc=false;retInv=false;ec=-1;dc=-1;payc=-1}draw();const mn=$('main');mn.scrollTop=0;
+ if(pv!==view){const nSub=$('phone').classList.contains('sub'),c=gb||(pSub&&!nSub)?'in-r':nSub?'in-l':'in-f';mn.classList.remove('in-f','in-l','in-r');void mn.offsetWidth;mn.classList.add(c);countUp(mn)}}
 
 /* ---------- الإشعارات ---------- */
 async function showLocal(title,o){const reg=await navigator.serviceWorker.ready;
@@ -393,9 +409,10 @@ async function enablePush(){
 /* ---------- الأزرار ---------- */
 const ph=$('phone');
 ph.addEventListener('click',async e=>{
- const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+ const g=e.target.closest('[data-go]');if(g){goBack=g.classList.contains('back');go(g.dataset.go);return}
  const b=e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act,i=+b.dataset.i;
+ if(a==='undo'){if(UNDO)UNDO.back();return}
  if(a==='close'){if(e.target===b||b.dataset.v==='x'||sheet==='zoom'){sheet='';W=null;ZOOM=null;FILE=null;draw()}}
  else if(a==='zoom'){const k=b.dataset.k,p=prod(k);ZOOM={src:BIG[k]||PH[k],title:p?p.ar:k,wait:!BIG[k]};sheet='zoom';draw();
   if(!BIG[k]&&CFG){try{const r=await api('photo',{k});if(r.big)BIG[k]=r.big}catch(err){}if(ZOOM&&sheet==='zoom'){ZOOM.src=BIG[k]||ZOOM.src;ZOOM.wait=false;draw()}}}
@@ -429,21 +446,21 @@ ph.addEventListener('click',async e=>{
   c.ar=n;c.en=$('ce-en').value.trim();c.area=$('ce-area').value.trim();c.z=$('ce-z').value;c.ph=phn;ec=-1;commit([op.C(i)]);draw();toast('انحفظ التعديل.')}
  else if(a==='cdel'){const c=C[i];if(c.bal){toast(c.bal>0?'عليه دين '+f0(c.bal)+' د.ع. صفّي حسابه أول وبعدين احذفه.':'إله رصيد '+f0(-c.bal)+' د.ع. صفّي حسابه أول وبعدين احذفه.');return}dc=i;ec=-1;draw()}
  else if(a==='cdel-no'){dc=-1;draw()}
- else if(a==='cdel-yes'){C[i].gone=true;dc=-1;if(D&&D.cu===i)D.cu=C.findIndex(x=>!x.gone);commit([op.C(i)]);draw();toast('انحذف الزبون.')}
+ else if(a==='cdel-yes'){const c=C[i];c.gone=true;dc=-1;const dcu=D&&D.cu===i;if(dcu)D.cu=C.findIndex(x=>!x.gone);draw();undoToast('انحذف '+c.ar+'.',()=>{c.gone=false;if(dcu)D.cu=i;draw()},()=>commit([op.C(i)]))}
  else if(a==='saveShip')saveShip();
  else if(a==='pay'){const v=+$('pay'+i).value;if(!(v>0)){toast('اكتب مبلغ الدفعة أول.');const el=$('pay'+i);if(el)el.focus();return}
   C[i].bal-=v;payc=-1;const pay={id:uid(),d:today(),cu:i,amt:v,note:''};PAY.push(pay);commit([op.C(i),op.PAY(pay)]);draw();toast(C[i].bal<0?'انسجلت الدفعة، وصار إله رصيد '+f0(-C[i].bal)+' د.ع.':'انسجلت الدفعة.')}
  else if(a==='newinv'){if(!D)D=newInv();setCu(i);go('invoice')}
  else if(a==='addln'){D.lines.push({k:P[0].k,q:12});draw()}
- else if(a==='rm'){D.lines.splice(i,1);draw()}
+ else if(a==='rm'){const ln=D.lines.splice(i,1)[0];draw();const p=ln&&prod(ln.k);undoToast('شلت '+(p?p.ar:'المادة')+' من الفاتورة.',()=>{D.lines.splice(Math.min(i,D.lines.length),0,ln);draw()})}
  else if(a==='lnreset'){D.lines[i].prDz=null;draw()}
  else if(a==='qty'){D.lines[i].q=Math.max(0,D.lines[i].q+(+b.dataset.v));draw()}
  else if(a==='cur'){D.cur=b.dataset.v;draw()}
  else if(a==='lang'){S.lang=b.dataset.v;commit([op.S()]);draw()}
  else if(a==='smode'){DR().mode=b.dataset.v;draw()}
  else if(a==='dlz'){D.dl={z:b.dataset.v,ctn:null,rate:null};draw()}
- else if(a==='rp'){rp=b.dataset.v;draw();$('main').scrollTop=0}
- else if(a==='per'){per=b.dataset.v;draw()}
+ else if(a==='rp'){rp=b.dataset.v;draw();$('main').scrollTop=0;countUp($('main'))}
+ else if(a==='per'){per=b.dataset.v;draw();countUp($('main'))}
  else if(a==='rpshare'){busy='pdf';draw();try{const tab=({stock:'المخزن',sales:'المبيعات',profit:'الأرباح',cust:'الزبائن',ship:'الحاويات'})[rp];const bytes=await reportPdf($('rpbody'),'تقرير '+tab+' · '+S.biz,today()+(rp==='sales'||rp==='profit'?' · '+(per==='m'?monthName():'كل الفترة'):''));busy='';FILE={bytes,name:'تقرير '+tab+' '+today()+'.pdf'};sheet='file';draw()}catch(err){busy='';draw();toast('ما گدرت أسوي PDF للتقرير: '+(err.message||err))}}
  else if(a==='ajdir'){adj.dir=+b.dataset.v;draw()}
  else if(a==='ajsave'){const p=prod(adj.k),n=Math.round(+adj.q||0);if(!p||!(n>0)){toast('اكتب عدد القطع.');return}
@@ -486,7 +503,7 @@ function saveShip(){
  sh.saved=true;justSaved=true;if(!sh.date)sh.date=today();
  const mv={id:uid(),d:today(),k:'',q:sh.lines.reduce((s,l)=>s+qty(l),0),why:'انحفظت الحاوية '+sh.id+'، '+sh.lines.length+' مواد'};M.unshift(mv);
  commit([op.SH(sh),op.P(...touched),op.M(mv),op.S(),Object.keys(newPH).length?op.PH(newPH):null]);savePhotos();
- draw();$('main').scrollTop=0;toast('انحفظت. المخزن والكلفة تحدثوا.');
+ draw();$('main').scrollTop=0;toast('انحفظت. المخزن والكلفة تحدثوا.');okFx('انحفظت الحاوية');
 }
 function saveInv(viaWa){
  if(busy)return;
@@ -503,6 +520,7 @@ function saveInv(viaWa){
  selInv=x.n;
  if(viaWa)sendWa(x,true);go('invview');
  if(!viaWa) toast('انحفظت الفاتورة '+x.n+'. اضغط مشاركة PDF حتى تدزها.');
+ okFx('انحفظت الفاتورة');
  invoicePdf(x).then(bts=>{PDFC[x.n]=bts}).catch(()=>{});
 }
 async function sendWa(x,afterNav){
@@ -590,15 +608,20 @@ async function takeShared(){
   if(/\.pdf$/i.test(name)||blob.type==='application/pdf')await importPdf(f);else await importFile(f);}catch(e){toast('ما گدرت أفتح الملف المشارك.')}
 }
 
+function splashOut(){const sp=$('splash');if(!sp)return;const hd=$('hd'),h1=hd.querySelector('h1'),sl=sp.querySelector('.sl'),bt=sp.querySelector('b');
+ sp.style.setProperty('--hh',hd.offsetHeight+'px');
+ if(h1&&bt){const a=bt.getBoundingClientRect(),c=h1.getBoundingClientRect(),s=Math.min(1,21/28);sl.style.transform=`translate(${(c.right-a.right)}px,${(c.top+12-(a.top+a.height/2))}px) scale(${s})`}
+ sp.classList.add('go');setTimeout(()=>sp.classList.add('end'),420);setTimeout(()=>sp.remove(),620)}
 async function start(){
  const c0=readConnectHash();
  loadLocal();
  const j=SH.findIndex(x=>!x.saved);ci=j>=0?j:SH.length-1;
- if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
- route();if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
- if(CFG){const ok=await loadRemote();const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
+ if(PREVIEW){const b=document.createElement('div');b.className='pvbar';b.textContent='نسخة تجريبية ببيانات وهمية · التطبيق الأصلي ما يتأثر';$('phone').insertBefore(b,$('main'))}
+ else if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ route();setTimeout(splashOut,PREVIEW?900:450);if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
+ if(CFG){const ok=await loadRemote();if(PV_WAIT){PV_WAIT=false;$('main').classList.add('in-f');countUp($('main'))}const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
  takeShared();
  addEventListener('online',()=>flush());
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&CFG){if(OUT.length)flush();else loadRemote().then(ok=>{if(ok&&!$('sheet').innerHTML&&!/^(invoice|preview|import|item|adjust|rates|customers)$/.test(view))draw()})}});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&UNDO)UNDO.fin();if(document.visibilityState==='visible'&&CFG){if(OUT.length)flush();else loadRemote().then(ok=>{if(ok&&!$('sheet').innerHTML&&!/^(invoice|preview|import|item|adjust|rates|customers)$/.test(view))draw()})}});
 }
 start();

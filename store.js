@@ -1,9 +1,10 @@
 /* غزالة بيوتي: الحفظ بشيت گوگل. كل تغيير ينحط بطابور، وينرسل بالترتيب، ويعيد المحاولة إذا انقطع النت. */
 'use strict';
 /* نسخة التجربة (?demo=1): بيانات وهمية، تخزين منفصل، وما توصل للشيت أبداً */
-const DEMO=/[?&]demo=1/.test(location.search);
+const PREVIEW=/\/preview\//.test(location.pathname);
+const DEMO=PREVIEW||/[?&]demo=1/.test(location.search);
 {const th=(location.search.match(/[?&]theme=(dark|light)/)||[])[1];if(th)document.documentElement.dataset.theme=th}
-const LSP=DEMO?'gzdemo.':'gz.';
+const LSP=PREVIEW?'gzpv.':DEMO?'gzdemo.':'gz.';
 const LS={cfg:LSP+'cfg',state:LSP+'state',photos:LSP+'photos',ui:LSP+'ui',out:LSP+'outbox'};
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -13,7 +14,7 @@ let REV=0,syncState='',syncErr='',flushing=false,retryT=null,loadedOnce=false;
 
 let DEMO_SEED=null;
 async function demoApi(action){
- if(action==='load'){const st=lsGet(LS.state,null);if(st&&lsGet(LSP+'seeded',0))return Object.assign({ok:true,photos:{}},st);lsSet(LSP+'seeded',1);if(!DEMO_SEED)DEMO_SEED=await (await fetch('demo.json')).json();return Object.assign({ok:true,rev:0,photos:{}},JSON.parse(JSON.stringify(DEMO_SEED)))}
+ if(action==='load'){if(PREVIEW)await new Promise(r=>setTimeout(r,2800));const st=lsGet(LS.state,null);if(st&&lsGet(LSP+'seeded',0))return Object.assign({ok:true,photos:{}},st);lsSet(LSP+'seeded',1);if(!DEMO_SEED)DEMO_SEED=await (await fetch('demo.json')).json();return Object.assign({ok:true,rev:0,photos:{}},JSON.parse(JSON.stringify(DEMO_SEED)))}
  if(action==='save')return {ok:true,rev:REV+1};
  if(action==='pdf')return {ok:true,url:'https://example.com/invoice.pdf'};
  if(action==='photo')return {ok:true,big:''};

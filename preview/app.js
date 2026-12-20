@@ -3,7 +3,7 @@
 let justSaved=false,payc=-1,cq='',BIG={},ZOOM=null,FILE=null,ci=-1,from='stock',sel='',selInv='',view='home',q='',step=1,sheet='',fsec=-1,addc=false,retInv=false,ec=-1,dc=-1,rp='stock',per='m',W=null,pendSheet='',busy='',adj={k:'',dir:-1,q:'',why:'تالف'},PDFC={};
 const DR=()=>SH[ci];
 let UNDO=null,PV_WAIT=PREVIEW,goBack=false;
-function okFx(t){try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}const d=document.createElement('div');d.className='okfx';d.setAttribute('aria-hidden','true');d.innerHTML=`<div><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="44"/><path d="M29 49 l13 13 l25 -27"/></svg>${t?`<b>${esc(t)}</b>`:''}</div>`;$('phone').appendChild(d);setTimeout(()=>d.remove(),1150)}
+function okFx(t){try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}const d=document.createElement('div');d.className='okfx';d.setAttribute('aria-hidden','true');d.innerHTML=`<div><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="44"/><path d="M29 49 l13 13 l25 -27"/></svg>${t?`<b>${esc(t)}</b>`:''}</div>`;$('phone').appendChild(d);setTimeout(()=>d.remove(),950)}
 function undoToast(t,undo,later){if(UNDO)UNDO.fin();const e=$('toast');clearTimeout(toast.t);
  const hide=()=>{e.classList.remove('on');setTimeout(()=>{if(!UNDO)e.classList.remove('undo')},250)};
  const u={fin(){if(UNDO!==u)return;UNDO=null;clearTimeout(u.t);if(later)later();hide()},back(){if(UNDO!==u)return;UNDO=null;clearTimeout(u.t);undo();hide()}};
@@ -11,7 +11,7 @@ function undoToast(t,undo,later){if(UNDO)UNDO.fin();const e=$('toast');clearTime
 function countUp(root){if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  root.querySelectorAll('.kpi b,.legend b').forEach(el=>{if(el.children.length)return;const t=el.textContent;if(/\d-\d/.test(t))return;const m=t.match(/\d[\d,]*/);if(!m)return;const n=+m[0].replace(/,/g,'');if(!(n>=10)||(n>=1000&&!m[0].includes(',')))return;
   const pre=t.slice(0,m.index),post=t.slice(m.index+m[0].length),t0=performance.now();
-  const st=now=>{if(!el.isConnected)return;const k=Math.min(1,(now-t0)/650),e=1-Math.pow(1-k,3);el.textContent=pre+Math.round(n*e).toLocaleString('en-US')+post;if(k<1)requestAnimationFrame(st)};el.textContent=pre+'0'+post;requestAnimationFrame(st)})}
+  const st=now=>{if(!el.isConnected)return;const k=Math.min(1,(now-t0)/450),e=1-Math.pow(1-k,3);el.textContent=pre+Math.round(n*e).toLocaleString('en-US')+post;if(k<1)requestAnimationFrame(st)};el.textContent=pre+'0'+post;requestAnimationFrame(st)})}
 function placeInd(){const nv=$('nav'),a=nv.querySelector('a.on'),ind=nv.querySelector('.ind');if(!ind)return;if(!a||a.classList.contains('fab')||!nv.offsetParent){ind.style.opacity=0;return}const w=Math.round(a.offsetWidth*.45);ind.style.opacity=1;ind.style.width=w+'px';ind.style.transform=`translateX(${a.offsetLeft+(a.offsetWidth-w)/2}px)`}
 function toast(t){if(UNDO)UNDO.fin();const e=$('toast');e.classList.remove('undo');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3600)}
 const newDraft=()=>({id:'',date:'',saved:false,mode:'cat',cr:{...S.cr},com:S.com,co:{},cny:S.cny,iqd:S.iqd,file:'',from:'',costs:[{n:'سعر المتر المكعب لحد بغداد',a:S.cbmRate,cur:'USD',per:'cbm'}],lines:[],totals:null});
@@ -444,9 +444,9 @@ ph.addEventListener('click',async e=>{
   if(C.some((x,j)=>j!==i&&!x.gone&&x.ar===n)){toast('اكو زبون ثاني بنفس الاسم.');$('ce-name').focus();return}
   const phn=$('ce-ph').value.trim();if(phn&&!waNum(phn)){toast('رقم الهاتف مو صحيح. اكتبه مثل 0770 123 4567.');$('ce-ph').focus();return}
   c.ar=n;c.en=$('ce-en').value.trim();c.area=$('ce-area').value.trim();c.z=$('ce-z').value;c.ph=phn;ec=-1;commit([op.C(i)]);draw();toast('انحفظ التعديل.')}
- else if(a==='cdel'){const c=C[i];if(c.bal){toast(c.bal>0?'عليه دين '+f0(c.bal)+' د.ع. صفّي حسابه أول وبعدين احذفه.':'إله رصيد '+f0(-c.bal)+' د.ع. صفّي حسابه أول وبعدين احذفه.');return}c.gone=true;ec=-1;dc=-1;const dcu=D&&D.cu===i;if(dcu)D.cu=C.findIndex(x=>!x.gone);draw();undoToast('انحذف '+c.ar+'.',()=>{c.gone=false;if(dcu)D.cu=i;draw()},()=>commit([op.C(i)]))}
+ else if(a==='cdel'){const c=C[i];if(c.bal){toast(c.bal>0?'عليه دين '+f0(c.bal)+' د.ع. صفّي حسابه أول وبعدين احذفه.':'إله رصيد '+f0(-c.bal)+' د.ع. صفّي حسابه أول وبعدين احذفه.');return}dc=i;ec=-1;draw()}
  else if(a==='cdel-no'){dc=-1;draw()}
- else if(a==='cdel-yes'){C[i].gone=true;dc=-1;if(D&&D.cu===i)D.cu=C.findIndex(x=>!x.gone);commit([op.C(i)]);draw();toast('انحذف الزبون.')}
+ else if(a==='cdel-yes'){const c=C[i];c.gone=true;dc=-1;const dcu=D&&D.cu===i;if(dcu)D.cu=C.findIndex(x=>!x.gone);draw();undoToast('انحذف '+c.ar+'.',()=>{c.gone=false;if(dcu)D.cu=i;draw()},()=>commit([op.C(i)]))}
  else if(a==='saveShip')saveShip();
  else if(a==='pay'){const v=+$('pay'+i).value;if(!(v>0)){toast('اكتب مبلغ الدفعة أول.');const el=$('pay'+i);if(el)el.focus();return}
   C[i].bal-=v;payc=-1;const pay={id:uid(),d:today(),cu:i,amt:v,note:''};PAY.push(pay);commit([op.C(i),op.PAY(pay)]);draw();toast(C[i].bal<0?'انسجلت الدفعة، وصار إله رصيد '+f0(-C[i].bal)+' د.ع.':'انسجلت الدفعة.')}
@@ -611,14 +611,14 @@ async function takeShared(){
 function splashOut(){const sp=$('splash');if(!sp)return;const hd=$('hd'),h1=hd.querySelector('h1'),sl=sp.querySelector('.sl'),bt=sp.querySelector('b');
  sp.style.setProperty('--hh',hd.offsetHeight+'px');
  if(h1&&bt){const a=bt.getBoundingClientRect(),c=h1.getBoundingClientRect(),s=Math.min(1,21/28);sl.style.transform=`translate(${(c.right-a.right)}px,${(c.top+12-(a.top+a.height/2))}px) scale(${s})`}
- sp.classList.add('go');setTimeout(()=>sp.classList.add('end'),600);setTimeout(()=>sp.remove(),850)}
+ sp.classList.add('go');setTimeout(()=>sp.classList.add('end'),420);setTimeout(()=>sp.remove(),620)}
 async function start(){
  const c0=readConnectHash();
  loadLocal();
  const j=SH.findIndex(x=>!x.saved);ci=j>=0?j:SH.length-1;
  if(PREVIEW){const b=document.createElement('div');b.className='pvbar';b.textContent='نسخة تجريبية ببيانات وهمية · التطبيق الأصلي ما يتأثر';$('phone').insertBefore(b,$('main'))}
  else if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
- route();setTimeout(splashOut,900);if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
+ route();setTimeout(splashOut,PREVIEW?900:450);if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
  if(CFG){const ok=await loadRemote();if(PV_WAIT){PV_WAIT=false;$('main').classList.add('in-f');countUp($('main'))}const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
  takeShared();
  addEventListener('online',()=>flush());
