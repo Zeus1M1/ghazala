@@ -26,7 +26,7 @@
 :root{color-scheme:light dark;
 --desk:light-dark(#f1d7df,#0d0609);--bg:light-dark(#fbf0f3,#160d11);--panel:light-dark(#ffffff,#22151b);--ink:light-dark(#24161c,#f7e9ee);--mut:light-dark(#7c5f6a,#c2a3af);
 --line:light-dark(#f0dbe2,#3a2630);--rouge:light-dark(#8e1c3f,#e46e8f);--onr:light-dark(#ffffff,#1a0b11);--soft:light-dark(#fbe4eb,#38192a);
---head:light-dark(#8e1c3f,#2a0f1a);--warn:light-dark(#c93b22,#ff8166);--ok:light-dark(#1d7a53,#64d4a0)}
+--head:light-dark(#8e1c3f,#2a0f1a);--field:light-dark(#c9a3b1,#7a5765);--fbg:light-dark(#ffffff,#1b1015);--warn:light-dark(#c93b22,#ff8166);--ok:light-dark(#1d7a53,#64d4a0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -80,7 +80,12 @@ a.btn{text-decoration:none;display:flex;align-items:center;justify-content:cente
 .msg{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.6;max-height:34vh;overflow:auto;overflow-wrap:anywhere}
 .btn.full{width:100%}
 .btn svg{width:20px;height:20px}
-input,select{min-height:48px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 12px;width:100%}
+input,select{min-height:48px;font-size:16px;border:1.5px solid var(--field);border-radius:12px;background:var(--fbg);padding:0 12px;width:100%;-webkit-appearance:none;appearance:none;transition:border-color .12s,box-shadow .12s}
+select{padding-inline-end:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b07a8c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:20px;background-position:left 12px center}
+input:focus,select:focus{outline:none;border-color:var(--rouge);box-shadow:0 0 0 3px light-dark(#8e1c3f2e,#e46e8f40)}
+input::placeholder{color:var(--mut);opacity:.75}
+input[type=date]{min-height:48px;line-height:46px}
+.lnrow{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;align-items:stretch}.lnrow .btn{padding:0;min-height:48px;font-size:22px;font-weight:600;color:var(--mut)}
 label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .row{display:flex;gap:8px;align-items:center}
 .row.sp{justify-content:space-between}
@@ -97,7 +102,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .step{font-size:13.5px;color:var(--mut);font-weight:700;margin:0 2px 6px}
 .stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
 .stepper button{width:44px;min-height:44px;border:0;background:var(--soft);font-size:20px;font-weight:700;cursor:pointer;color:var(--rouge)}
-.stepper input{width:64px;border:0;border-radius:0;text-align:center;min-height:44px;padding:0 4px}
+.stepper input{width:64px;border:0;box-shadow:none;border-radius:0;background:var(--panel);text-align:center;min-height:44px;padding:0 4px}
 .dock{position:sticky;bottom:-20px;margin:14px -14px -20px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);display:grid;gap:8px}
 .dock .row b{font-size:20px}
 .inv{overflow-x:auto;background:#fff;color:#22161b;border-radius:10px;padding:16px;border:1px solid var(--line);font-size:13.5px;color-scheme:light;box-shadow:0 10px 24px -16px #4a0f22}
@@ -122,7 +127,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .sheet>div{background:var(--panel);width:100%;border-radius:22px 22px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
 .sheet .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
 .file{display:flex;gap:12px;align-items:center}.file .nm{flex:1;min-width:0}.file .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:end}
-.phone.sub nav{display:none}.phone.sub .toast{bottom:24px}
+.phone.sub nav{display:none}.phone:not(.sub) .dock{padding-bottom:12px}.phone.sub .toast{bottom:24px}
 .sync:empty{display:none}
 header h1{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kpi b{font-size:clamp(15px,4.6vw,18px);overflow-wrap:anywhere}
