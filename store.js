@@ -20,7 +20,7 @@ async function api(action,data){
 /* ---------- تحويل للسطور ---------- */
 const rowP=p=>({k:p.k,ar:p.ar,en:p.en||'',pc:p.pc,stock:p.stock,sec:p.sec,sellDz:p.sellDz==null||p.sellDz===''?null:+p.sellDz,minDz:p.minDz==null||p.minDz===''?null:+p.minDz,alias:p.alias||[],b:p.b||[]});
 const rowC=i=>{const c=C[i];return {id:i,ar:c.ar,en:c.en||'',area:c.area||'',z:c.z||'b',ph:c.ph||'',bal:c.bal||0,gone:!!c.gone,own:!!c.own}};
-const cleanSH=sh=>{const o=JSON.parse(JSON.stringify(sh));(o.lines||[]).forEach(l=>{delete l.img});delete o.newItems;return o};
+const cleanSH=sh=>{const o=JSON.parse(JSON.stringify(sh));(o.lines||[]).forEach(l=>{delete l.img;delete l.big});delete o.newItems;return o};
 const op={
  S:()=>({t:'S',v:S}),
  P:(...ks)=>({t:'P',v:[...new Set(ks)].map(prod).filter(Boolean).map(rowP)}),
@@ -40,7 +40,8 @@ function commit(ops){
 }
 function saveLocal(){
  lsSet(LS.state,{S,P,C,I,SH:SH.filter(x=>x.saved).map(cleanSH),M,PAY,rev:REV});
- lsSet(LS.ui,{D,draft:SH.find(x=>!x.saved)||null});
+ const dr=SH.find(x=>!x.saved);let dc=null;if(dr){dc=JSON.parse(JSON.stringify(dr));(dc.lines||[]).forEach(l=>{delete l.big})}
+ if(!lsSet(LS.ui,{D,draft:dc})&&dc){(dc.lines||[]).forEach(l=>{delete l.img});lsSet(LS.ui,{D,draft:dc})}
 }
 function savePhotos(){if(!lsSet(LS.photos,PH))try{localStorage.removeItem(LS.photos)}catch(e){}}
 async function flush(){
@@ -91,7 +92,7 @@ async function loadRemote(){
  setSync('loading');
  try{const d=await api('load');
   if(OUT.length){setSync('ok');return false}
-  applyData(d);PH=d.photos||{};savePhotos();saveLocal();loadedOnce=true;setSync('ok');return true}
+  applyData(d);PH={};Object.entries(d.photos||{}).forEach(([k,v])=>{if(typeof v==='string'&&v.startsWith('data:image'))PH[k]=v});savePhotos();saveLocal();loadedOnce=true;setSync('ok');return true}
  catch(e){setSync('bad',e.offline?'ماكو إنترنت':e.message);return false}
 }
 function setCfg(api,key){CFG={api:String(api).trim(),key:String(key).trim()};lsSet(LS.cfg,CFG)}
