@@ -1,0 +1,102 @@
+/* غزالة بيوتي: الحفظ بشيت گوگل. كل تغيير ينحط بطابور، وينرسل بالترتيب، ويعيد المحاولة إذا انقطع النت. */
+'use strict';
+const LS={cfg:'gz.cfg',state:'gz.state',photos:'gz.photos',ui:'gz.ui',out:'gz.outbox'};
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let CFG=lsGet(LS.cfg,null);
+let OUT=lsGet(LS.out,[]);
+let REV=0,syncState='',syncErr='',flushing=false,retryT=null,loadedOnce=false;
+
+async function api(action,data){
+ if(!CFG||!CFG.api)throw new Error('noconf');
+ let r;
+ try{r=await fetch(CFG.api,{method:'POST',body:JSON.stringify(Object.assign({},data||{},{action,key:CFG.key})),redirect:'follow'})}
+ catch(e){const er=new Error('offline');er.offline=true;throw er}
+ let j;try{j=await r.json()}catch(e){throw new Error('الخادم ما رد صح. تأكد من رابط الـApps Script.')}
+ if(!j.ok){throw new Error(j.err==='auth'?'المفتاح غلط. افتح رابط الربط من جديد.':(j.err||'خطأ'))}
+ return j;
+}
+
+/* ---------- تحويل للسطور ---------- */
+const rowP=p=>({k:p.k,ar:p.ar,en:p.en||'',pc:p.pc,stock:p.stock,sec:p.sec,sellDz:p.sellDz==null||p.sellDz===''?null:+p.sellDz,minDz:p.minDz==null||p.minDz===''?null:+p.minDz,alias:p.alias||[],b:p.b||[]});
+const rowC=i=>{const c=C[i];return {id:i,ar:c.ar,en:c.en||'',area:c.area||'',z:c.z||'b',ph:c.ph||'',bal:c.bal||0,gone:!!c.gone,own:!!c.own}};
+const cleanSH=sh=>{const o=JSON.parse(JSON.stringify(sh));(o.lines||[]).forEach(l=>{delete l.img});delete o.newItems;return o};
+const op={
+ S:()=>({t:'S',v:S}),
+ P:(...ks)=>({t:'P',v:[...new Set(ks)].map(prod).filter(Boolean).map(rowP)}),
+ C:(...is)=>({t:'C',v:[...new Set(is)].filter(i=>C[i]).map(rowC)}),
+ I:(...xs)=>({t:'I',v:xs}),
+ SH:sh=>({t:'SH',v:[cleanSH(sh)]}),
+ M:(...ms)=>({t:'M',v:ms}),
+ PAY:(...ps)=>({t:'PAY',v:ps}),
+ PH:o=>({t:'PH',v:o})
+};
+
+/* كل تغيير: يتحفظ بالموبايل فوراً، وينرسل للشيت */
+function commit(ops){
+ ops=ops.filter(o=>o&&(o.t==='S'||o.t==='PH'?Object.keys(o.v||{}).length:(o.v||[]).length));
+ if(!ops.length)return;
+ OUT.push({id:uid(),ops});lsSet(LS.out,OUT);saveLocal();flush();
+}
+function saveLocal(){
+ lsSet(LS.state,{S,P,C,I,SH:SH.filter(x=>x.saved).map(cleanSH),M,PAY,rev:REV});
+ lsSet(LS.ui,{D,draft:SH.find(x=>!x.saved)||null});
+}
+function savePhotos(){if(!lsSet(LS.photos,PH))try{localStorage.removeItem(LS.photos)}catch(e){}}
+async function flush(){
+ if(flushing||!CFG)return;flushing=true;clearTimeout(retryT);
+ try{
+  while(OUT.length){
+   setSync('saving');
+   const b=OUT[0];
+   const j=await api('save',{ops:b.ops});
+   REV=j.rev;OUT.shift();lsSet(LS.out,OUT);
+  }
+  setSync('ok');
+ }catch(e){
+  setSync('bad',e.offline?'ماكو إنترنت':e.message);
+  retryT=setTimeout(flush,e.offline?15000:60000);
+ }finally{flushing=false;saveLocal()}
+}
+function setSync(s,err){syncState=s;syncErr=err||'';const el=$('sync');if(el)paintSync(el)}
+function paintSync(el){el.className='sync'+(syncState==='bad'?' bad':'');
+ el.textContent=syncState==='bad'?'ما انحفظ: '+syncErr+(OUT.length?' ('+OUT.length+')':''):syncState==='saving'?'دا يحفظ…':syncState==='loading'?'دا يحدّث…':syncState==='ok'?'محفوظ ✓':''}
+
+/* ---------- تحميل ---------- */
+function applyData(d){
+ S=Object.assign(JSON.parse(JSON.stringify(S_DEFAULT)),d.S||{});
+ S.dlv=Object.assign({},S_DEFAULT.dlv,(d.S||{}).dlv);S.cr=Object.assign({},S_DEFAULT.cr,(d.S||{}).cr);
+ if(!Array.isArray(S.cats)||!S.cats.length)S.cats=JSON.parse(JSON.stringify(S_DEFAULT.cats));
+ if(!Array.isArray(S.secs)||S.secs.length!==3)S.secs=S_DEFAULT.secs.slice();
+ P=(d.P||[]).map(p=>Object.assign({sec:0,stock:0,pc:1,alias:[],b:[]},p));
+ C=[];(d.C||[]).forEach(c=>{C[c.id!=null?c.id:C.length]=Object.assign({ar:'',en:'',area:'',z:'b',ph:'',bal:0},c)});
+ for(let i=0;i<C.length;i++)if(!C[i])C[i]={ar:'—',en:'',area:'',z:'b',ph:'',bal:0,gone:true};
+ I=(d.I||[]).map(x=>Object.assign({lines:[],disc:0,paid:0,tot:0},x)).sort((a,b)=>(b.d+b.n).localeCompare(a.d+a.n));
+ const draft=SH.find(x=>!x.saved);
+ SH=(d.SH||[]).map(x=>Object.assign(x,{saved:true})).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ if(draft)SH.push(draft);
+ M=(d.M||[]).slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))||String(b.id).localeCompare(String(a.id)));
+ PAY=d.PAY||[];
+ if(d.rev!=null)REV=d.rev;
+}
+function loadLocal(){
+ const st=lsGet(LS.state,null);if(st)applyData(st);
+ PH=lsGet(LS.photos,{})||{};
+ const ui=lsGet(LS.ui,{});if(ui&&ui.draft){SH.push(ui.draft)}if(ui&&ui.D)D=ui.D;
+ return !!st;
+}
+async function loadRemote(){
+ if(!CFG)return false;
+ if(OUT.length){await flush();if(OUT.length)return false}
+ setSync('loading');
+ try{const d=await api('load');
+  if(OUT.length){setSync('ok');return false}
+  applyData(d);PH=d.photos||{};savePhotos();saveLocal();loadedOnce=true;setSync('ok');return true}
+ catch(e){setSync('bad',e.offline?'ماكو إنترنت':e.message);return false}
+}
+function setCfg(api,key){CFG={api:String(api).trim(),key:String(key).trim()};lsSet(LS.cfg,CFG)}
+function readConnectHash(){
+ const m=location.hash.match(/connect=([A-Za-z0-9_\-=]+)/);if(!m)return false;
+ try{const s=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const o=JSON.parse(decodeURIComponent(escape(s)));if(o.api&&o.key){setCfg(o.api,o.key);history.replaceState(null,'',location.pathname+location.search+'#home');return true}}catch(e){}
+ return false;
+}

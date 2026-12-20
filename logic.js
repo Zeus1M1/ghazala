@@ -1,0 +1,150 @@
+/* غزالة بيوتي: البيانات والحسابات. كل الملفات تشترك بهالمتغيرات. */
+'use strict';
+const ICON={
+home:'M3 11l9-7 9 7M5 10v10h14V10',
+stock:'M4 7l8-4 8 4-8 4-8-4zM4 7v10l8 4 8-4V7M12 11v10',
+invoice:'M12 5v14M5 12h14',
+customers:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 010 7.5M22 21c0-3-2-5-4-5.6',
+more:'M4 6h16M4 12h16M4 18h16',
+import:'M12 3v12M7 10l5 5 5-5M4 21h16',
+pay:'M3 7h18v10H3zM3 11h18M7 15h3',
+back:'M9 5l7 7-7 7',
+share:'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
+doc:'M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6',
+tag:'M3 12V3h9l9 9-9 9zM8 8h.01',
+gear:'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+info:'M12 22a10 10 0 100-20 10 10 0 000 20zM12 16v-5M12 8h.01',
+check:'M5 12l5 5 9-10',
+alert:'M12 3l10 18H2zM12 10v4M12 18h.01',
+chart:'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6',
+bell:'M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 004 0',
+box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'};
+const TABS=[['home','الرئيسية'],['stock','المخزن'],['invoice','فاتورة'],['customers','الزبائن'],['more','المزيد']];
+
+/* ---------- البيانات ---------- */
+const S_DEFAULT={secs:['القسم الأول','القسم الثاني','القسم الثالث'],cbmRate:300,cny:7.18,iqd:1410,split:'cbm',markup:30,lowCtn:1,lang:'ar',
+ biz:'غزالة بيوتي',bizEn:'Ghazala Beauty',phone:'',dlv:{b:5000,p:6000},
+ cats:[{id:'n',n:'طبيعي',f:''},{id:'m',n:'مكياج',f:'y'},{id:'l',n:'سوائل',f:'g'},{id:'k',n:'كوبي',f:'r'}],
+ cr:{n:286,m:305,l:306,k:350},com:2,invSeq:0};
+let S=JSON.parse(JSON.stringify(S_DEFAULT));
+let P=[];      // المواد: {k (الاسم الصيني), ar, en, pc, stock, sec, sellDz, minDz, alias[], b:[دفعات]}
+let PH={};     // صور المواد: k -> dataURL
+let SH=[];     // الحاويات المحفوظة + المسودة الحالية بالآخر
+let C=[];      // الزبائن، رقم الزبون = مكانه بالقائمة
+let I=[];      // الفواتير، الأحدث أول
+let M=[];      // حركات المخزن
+let PAY=[];    // الدفعات
+let D=null;    // الفاتورة اللي دا تنكتب
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f0=n=>Math.round(+n||0).toLocaleString('en-US');
+const iqd=n=>`<span class="num">${f0(n)}</span> د.ع`;
+const ceil250=n=>Math.ceil(n/250)*250;
+const svg=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+const prod=k=>P.find(p=>p.k===k);
+const HUE=k=>{let h=0;for(const ch of String(k))h=(h*31+ch.charCodeAt(0))%360;return h};
+const pic=(k,big)=>PH[k]?`<img class="pic${big?' big':''}" src="${esc(PH[k])}" alt="" loading="lazy">`:`<span class="pic${big?' big':''}" style="--h:${HUE(k)}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21h6V11H9zM10 11V7l4-3v7"/></svg></span>`;
+const zh=k=>`<span class="ltr" lang="zh">${esc(k)}</span>`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- التاريخ ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const monthKey=()=>today().slice(0,7);
+const monthName=()=>MONTHS[new Date().getMonth()];
+const todayLong=()=>{const d=new Date();return DAYS[d.getDay()]+'، '+d.getDate()+' '+MONTHS[d.getMonth()]};
+
+/* ---------- الكلفة ---------- */
+const SPLIT={value:'حسب القيمة',weight:'حسب الوزن',cbm:'حسب الحجم'};
+const qty=l=>l.ctn*l.pc;
+const tCbm=sh=>sh.lines.reduce((s,l)=>s+l.ctn*l.cbm,0);
+const costUsd=(x,sh)=>{const a=(+x.a||0)*(x.per==='cbm'?tCbm(sh):1);return x.cur==='USD'?a:x.cur==='CNY'?a/sh.cny:a/sh.iqd};
+const normK=k=>String(k??'').replace(/\s+/g,' ').trim();
+const known=cn=>{const n=normK(cn);return P.find(p=>p.k===cn||normK(p.k)===n||(p.alias||[]).some(a=>normK(a)===n))};
+const target=l=>l.to||(known(l.cn)||{}).k||l.cn;
+const catBy=id=>S.cats.find(c=>c.id===id);
+const rateOf=(sh,l)=>sh.mode==='cat'&&l.cat&&+(sh.cr||{})[l.cat]>0?+sh.cr[l.cat]:(+sh.costs[0].a||0);
+const comOf=sh=>sh.mode==='cat'||sh.com!=null?(+sh.com||0):0;
+
+function calc(sh){
+ const cm=1+comOf(sh)/100;
+ const goodsUsd=sh.lines.reduce((s,l)=>s+qty(l)*l.p/sh.cny,0);
+ if(sh.mode==='cat'){const fr=l=>l.ctn*l.cbm*rateOf(sh,l),other=sh.costs.slice(1).reduce((s,x)=>s+costUsd(x,sh),0),tv=tCbm(sh)||1;
+  const extra=sh.lines.reduce((s,l)=>s+fr(l),0)+other;
+  const out=sh.lines.map(l=>{const u=fr(l)+other*(l.ctn*l.cbm/tv);return {k:target(l),q:qty(l),g:l.p*cm/sh.cny*sh.iqd,s:qty(l)?u/qty(l)*sh.iqd:0,sh:extra?u/extra:0}});
+  return {out,extra,goodsUsd,comUsd:goodsUsd*(cm-1)}}
+ const extra=sh.costs.reduce((s,x)=>s+costUsd(x,sh),0);
+ const basis=l=>S.split==='value'?qty(l)*l.p:S.split==='weight'?l.ctn*l.kg:l.ctn*l.cbm;
+ const tot=sh.lines.reduce((s,l)=>s+basis(l),0)||1;
+ const out=sh.lines.map(l=>({k:target(l),q:qty(l),g:l.p*cm/sh.cny*sh.iqd,s:qty(l)?basis(l)/tot*extra/qty(l)*sh.iqd:0,sh:basis(l)/tot}));
+ return {out,extra,goodsUsd,comUsd:goodsUsd*(cm-1)};
+}
+/* كلفة المادة = كلفة الدفعة الأقدم اللي بيها بضاعة */
+function cost(k){
+ const pp=prod(k);if(pp&&pp.b&&pp.b.length){const b=pp.b.find(x=>x.q>0)||pp.b[pp.b.length-1];return b.cost}
+ return {g:0,s:0,t:0};
+}
+const sellDz=p=>p.sellDz!=null&&p.sellDz!==''?+p.sellDz:ceil250(cost(p.k).t*12*(1+S.markup/100));
+const sellOf=p=>sellDz(p)/12;
+const dz=(n,en)=>{n=Math.round(+n||0);const neg=n<0;n=Math.abs(n);const d=Math.floor(n/12),r=n%12;const t=en?(d+' dz'+(r?' + '+r+' pcs':'')):((d?f0(d)+' درزن':'')+(d&&r?' و ':'')+(r?(r===2?'قطعتين':r+(r>=3&&r<=10?' قطع':' قطعة')):'')||'0');return (neg?'−':'')+t};
+const ZN={b:'بغداد',p:'محافظة'};
+const FAMN={'':'بلا لون',y:'أصفر',g:'أخضر',r:'أحمر',o:'برتقالي',b:'أزرق',c:'فيروزي',v:'بنفسجي',p:'وردي',k:'رصاصي'};
+const FAMC={'':'',y:'FFE14D',g:'4CC26A',r:'E5484D',o:'FF9F1C',b:'3D8BFD',c:'22C3C3',v:'8E5CD9',p:'F06AB4',k:'9E9E9E'};
+function fam(h){if(!h)return '';const r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/2;
+ if(d<0.12)return l>0.85?'':'k';let hu=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;hu=(hu*60+360)%360;
+ return hu<15||hu>=340?'r':hu<40?'o':hu<70?'y':hu<165?'g':hu<195?'c':hu<255?'b':hu<290?'v':'p'}
+const autoCat=h=>{const c=S.cats.find(c=>c.f===fam(h));return c?c.id:''};
+const sw=(f,h)=>`<span class="sw${f?'':' none'}" style="${f?'background:#'+(h||FAMC[f]):''}" aria-hidden="true"></span>`;
+const catGroups=sh=>S.cats.map(c=>{const L=sh.lines.filter(l=>l.cat===c.id);return {...c,L,cbm:L.reduce((s,l)=>s+l.ctn*l.cbm,0)}});
+function waNum(ph){let d=String(ph||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);
+ if(d.startsWith('964')){}else if(d.startsWith('0'))d='964'+d.slice(1);else if(d.length===10&&d[0]==='7')d='964'+d;
+ if(d.startsWith('964'))return /^9647\d{9}$/.test(d)?d:'';return d.length>=10&&d.length<=15?d:''}
+const waShow=d=>d.startsWith('964')?'+964 '+d.slice(3,6)+' '+d.slice(6,9)+' '+d.slice(9):'+'+d;
+const minOf=p=>p.minDz!=null&&p.minDz!==''?(+p.minDz)*12:p.pc*S.lowCtn;
+const low=p=>p.stock<minOf(p);
+const ctnTxt=p=>{if(!p.pc)return '';const c=Math.floor(p.stock/p.pc),r=p.stock%p.pc;return c+' كارتونة'+(r?' و '+f0(r)+' قطعة':'')};
+const money=(n,cur,en)=>cur==='USD'?'$'+(n/S.iqd).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):f0(n)+(en?' IQD':' د.ع');
+const dlTot=dl=>dl?(+dl.ctn||0)*(+dl.rate||0):0;
+const invGoods=x=>x.lines.reduce((s,l)=>s+l.q*l.pr,0)-(+x.disc||0);
+const liveI=()=>I.filter(x=>!x.void);
+const nextNo=()=>'INV-'+String((+S.invSeq||0)+1).padStart(4,'0');
+const newInv=()=>({cu:C.findIndex(c=>!c.gone),lines:P.length?[{k:P[0].k,q:12}]:[],disc:0,paid:0,cur:'IQD',dl:{z:'',ctn:null,rate:null}});
+
+/* ---------- الدفعات: كل شحنة دفعة منفصلة بكلفتها ---------- */
+const liveB=p=>(p.b||[]).filter(b=>b.q>0);
+const stockVal=p=>p.b&&p.b.length?p.b.reduce((s,b)=>s+Math.max(0,b.q)*b.cost.t,0):0;
+const availOf=(p,bid)=>bid?((p.b||[]).find(b=>b.id===bid)||{q:0}).q:p.stock;
+function take(p,q,bid){const parts=[];let left=q;for(const b of (p.b||[]).filter(b=>!bid||b.id===bid)){if(left<=0)break;const t=Math.min(b.q,left);if(t>0){b.q-=t;left-=t;parts.push({id:b.id,q:t,c:b.cost.t})}}
+ if(left>0)parts.push({id:'',q:left,c:cost(p.k).t});p.stock-=q;return parts}
+/* يرجع القطع لدفعاتها (إلغاء فاتورة) */
+function giveBack(p,parts){(parts||[]).forEach(x=>{let b=(p.b||[]).find(b=>b.id===x.id);if(!b)b=(p.b||[])[0];if(b)b.q+=x.q;p.stock+=x.q})}
+/* إضافة قطع بالجرد: على أحدث دفعة */
+function addStock(p,q){const b=(p.b||[])[(p.b||[]).length-1];if(b)b.q+=q;else{p.b=[{id:'جرد',d:today(),q,cost:{g:0,s:0,t:0}}]}p.stock+=q}
+function itemNew(sh,r,k){let q=0,g=0,s=0;sh.lines.forEach((l,j)=>{if(target(l)!==k)return;const n=qty(l);q+=n;g+=r.out[j].g*n;s+=r.out[j].s*n});return q?{q,g:g/q,s:s/q,t:(g+s)/q}:null}
+
+/* ---------- فحص الشيت ---------- */
+function checks(sh,ci){
+ const L=sh.lines,T=sh.totals,ok=[],warn=[];
+ const sc=L.reduce((s,l)=>s+l.ctn,0),sa=L.reduce((s,l)=>s+qty(l)*l.p,0),sv=tCbm(sh);
+ const same=(a,b)=>Math.abs(a-b)<0.01*Math.max(1,b);
+ const eq=(a,b)=>same(a,b)?'=':'≠';
+ if(T){ok.push([same(sc,T.ctn),`عدد الكراتين ${sc} ${eq(sc,T.ctn)} سطر المجموع ${T.ctn}`]);
+ if(T.amt)ok.push([same(sa,T.amt),`مبلغ البضاعة ${f0(sa)} ${eq(sa,T.amt)} سطر المجموع ${f0(T.amt)}`]);
+ if(T.cbm)ok.push([same(sv,T.cbm),`الحجم ${sv.toFixed(3)} متر مكعب ${eq(sv,T.cbm)} سطر المجموع ${T.cbm}`]);
+ if(ok.some(x=>!x[0]))warn.push({t:'المجاميع ما تطابق سطر المجموع بالشيت. يمكن ناقص سطر أو اكو رقم غلط، شيّك عليه قبل الحفظ.'});}
+ else ok.push([false,'ما لگيت سطر المجموع، فما گدرت أطابق المجاميع.']);
+ if(SH.some((x,j)=>j!==ci&&x.saved&&x.id===sh.id))warn.push({t:`الحاوية ${sh.id} انحفظت قبل. إذا تحفظها مرة ثانية البضاعة تنحسب مرتين.`});
+ if(L.some(l=>!l.cbm))warn.push({t:'بعض المواد ما بيها حجم كارتونة، فما تاخذ حصة من الشحن.'});
+ const nImg=L.filter(l=>l.img).length;ok.push([nImg>0,nImg?`صور المواد: ${nImg} من ${L.length}`:'ما لگيت صور بالإكسل. المواد تنحفظ بدون صور.']);
+ const avg=sv/(sc||1);
+ L.forEach((l,i)=>{if(l.cbm>avg*3&&l.cbm>0.3){const p=known(l.cn);warn.push({i,t:`كارتونة ${p?p.ar:l.cn} حجمها ${l.cbm} متر مكعب، والكراتين الثانية حوالي ${avg.toFixed(2)}. إذا الرقم صحيح خلّيه، وإذا غلط صحّحه هنا، لأن المادة راح تتحمل حصة أكبر من الشحن.`})}});
+ if(sh.mode==='cat'){const G=catGroups(sh).filter(g=>g.L.length),un=L.filter(l=>!l.cat);
+   ok.push([!un.length,'ألوان الشحن: '+(G.map(g=>g.n+' '+g.L.length).join('، ')||'—')+(un.length?'، وبلا نوع '+un.length:'')]);
+   if(un.length)warn.push({t:`${un.length===1?'سطر واحد لونه':un.length+' سطور لونها'} مو من ألوان شركة الشحن (${[...new Set(un.map(l=>FAMN[fam(l.col)]))].join('، ')}): ${un.map(l=>{const p=known(l.cn);return p?p.ar:l.cn}).join('، ')}. اختار نوع شحنها بالخطوة 5.`})}
+ L.forEach(l=>{if(/^[\d.]+$/.test(l.cn))warn.push({t:`المادة ${l.cn} ما عدها اسم بالشيت.${l.img?' صورتها تبين شنو هي.':''}`})});
+ return {ok,warn};
+}
