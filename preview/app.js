@@ -452,7 +452,7 @@ ph.addEventListener('click',async e=>{
   C[i].bal-=v;payc=-1;const pay={id:uid(),d:today(),cu:i,amt:v,note:''};PAY.push(pay);commit([op.C(i),op.PAY(pay)]);draw();toast(C[i].bal<0?'انسجلت الدفعة، وصار إله رصيد '+f0(-C[i].bal)+' د.ع.':'انسجلت الدفعة.')}
  else if(a==='newinv'){if(!D)D=newInv();setCu(i);go('invoice')}
  else if(a==='addln'){D.lines.push({k:P[0].k,q:12});draw()}
- else if(a==='rm'){const ln=D.lines.splice(i,1)[0];draw();const p=ln&&prod(ln.k);undoToast('انشالت '+(p?p.ar:'المادة')+' من الفاتورة.',()=>{D.lines.splice(Math.min(i,D.lines.length),0,ln);draw()})}
+ else if(a==='rm'){const ln=D.lines.splice(i,1)[0];draw();const p=ln&&prod(ln.k);undoToast('شلت '+(p?p.ar:'المادة')+' من الفاتورة.',()=>{D.lines.splice(Math.min(i,D.lines.length),0,ln);draw()})}
  else if(a==='lnreset'){D.lines[i].prDz=null;draw()}
  else if(a==='qty'){D.lines[i].q=Math.max(0,D.lines[i].q+(+b.dataset.v));draw()}
  else if(a==='cur'){D.cur=b.dataset.v;draw()}
