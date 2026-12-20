@@ -18,6 +18,10 @@ function connect(){
  <button class="btn p full" data-act="cf-save">ربط</button></div>`];
 }
 function home(){
+ if(CFG&&!loadedOnce&&!P.length&&!C.length&&!I.length){
+  if(syncState==='bad')return [esc(S.biz),'','',`<div class="card empty"><b>ما گدرت أجيب البيانات من الشيت</b><span class="mut">${esc(syncErr)}</span><button class="btn p full" style="margin-top:12px" data-act="reload">جرّب مرة ثانية</button></div>`];
+  return [esc(S.biz),'دا يحمّل…','',`<div class="card empty" aria-busy="true"><span class="spin" aria-hidden="true"></span><b>دا أجيب البيانات من الشيت</b><span class="mut">ثواني بس.</span></div>`];
+ }
  const val=P.reduce((s,p)=>s+stockVal(p),0),owe=C.reduce((s,c)=>s+(c.gone?0:Math.max(0,c.bal)),0);
  const mon=liveI().filter(x=>x.d.startsWith(monthKey())),lows=P.filter(low),dr=SH.find(x=>!x.saved&&x.lines.length);
  const intro=!P.length?emptyBox('أهلاً بغزالة بيوتي','ابدي باستيراد شيت الحاوية من الصين، والمخزن يتعبى لوحده.',`<button class="btn p full" style="margin-top:12px" data-go="import">${svg('import')}استيراد شيت</button>`):'';
@@ -87,7 +91,7 @@ function invoice(){
   <div class="row sp" style="margin-top:8px"><div class="stepper ltr"><button data-act="qty" data-i="${i}" data-v="-12" aria-label="نقص درزن">−</button><input id="ln-q${i}" type="number" inputmode="numeric" data-f="ln.q.${i}" value="${l.q}" aria-label="عدد القطع"><button data-act="qty" data-i="${i}" data-v="12" aria-label="زيد درزن">+</button></div>
   <div class="rt"><b>${iqd(l.q*pr)}</b><small class="mut">= ${dz(l.q)}</small><small class="mut" style="${availOf(p,l.b)<l.q?'color:var(--warn)':''}">باقي ${dz(availOf(p,l.b))}${l.b?' بهالدفعة':''}</small></div></div>
   <label style="margin-top:8px">سعر الدرزن بهالفاتورة (دينار)<input id="ln-p${i}" type="number" inputmode="numeric" step="250" min="0" data-f="ln.p.${i}" value="${Math.round(pr*12)}"></label>
-  <p class="note" style="margin:2px 0 0">${own?`سعر خاص لهالفاتورة. السعر العادي ${f0(sellDz(p))}. <button class="btn" style="min-height:32px;padding:0 10px;font-size:13px" data-act="lnreset" data-i="${i}">رجّع العادي</button>`:'السعر العادي من صفحة المادة. تگدر تغيره لهالفاتورة بس.'}</p></div>`}).join('')}</div>
+  <p class="note" style="margin:2px 0 0">${own?`سعر خاص لهالفاتورة. السعر العادي ${f0(sellDz(p))}. <button class="btn sm" data-act="lnreset" data-i="${i}">رجّع العادي</button>`:'السعر العادي من صفحة المادة. تگدر تغيره لهالفاتورة بس.'}</p></div>`}).join('')}</div>
  <button class="btn full" style="margin-top:10px" data-act="addln">إضافة مادة</button>
  <h2>التوصيل</h2><div class="card stack">
   <div class="seg s3" role="group" aria-label="التوصيل"><button data-act="dlz" data-v="" class="${dl?'':'on'}">بدون</button><button data-act="dlz" data-v="b" class="${dl&&dl.z==='b'?'on':''}">بغداد</button><button data-act="dlz" data-v="p" class="${dl&&dl.z==='p'?'on':''}">محافظات</button></div>
@@ -171,9 +175,10 @@ function imp(){
  const savedList=saved.length?`<h2>الحاويات المحفوظة</h2><div class="list">${saved.map(x=>`<div class="it"><div class="nm"><b class="ltr">${esc(x.id)}</b><small>${x.date||''} · ${x.lines.length} مواد · ${tCbm(x).toFixed(2)} متر مكعب</small></div><span class="rt mut">${f0(x.lines.reduce((s,l)=>s+qty(l),0))} قطعة</span></div>`).join('')}</div>`:'';
  let h='';
  if(sh.saved) h=`<div class="card"><b>الحاوية <span class="ltr">${esc(sh.id)}</span> صارت بالمخزن.</b><p class="mut" style="margin:6px 0 0">انضافت ${sh.lines.length} مواد و${f0(sh.lines.reduce((s,l)=>s+qty(l),0))} قطعة، كل مادة دفعة بكلفتها. الأسماء العربية انحفظت، فالشيت الجاي ينربط لوحده.</p></div><div class="k2" style="margin-top:12px"><button class="btn" data-go="stock">شوف المخزن</button><button class="btn p" data-act="newship">استيراد شيت جديد</button></div>${savedList}`;
- else if(!sh.lines.length||step===1) h=`${dots}<p class="step">الخطوة 1 من ${N} · الشيت</p><div class="card">${sh.lines.length?`<div class="file"><i>XLSX</i><div class="nm"><b class="ltr">${esc(sh.file)}</b><small>${sh.lines.length} مادة${sh.totals?'، '+sh.totals.ctn+' كارتونة':''}</small></div></div>
-  <div class="legend" style="margin-top:12px"><span><span>المورّد</span><b class="ltr">${esc(sh.from)}</b></span><span><span>رقم الحاوية</span><b class="ltr">${esc(sh.id)}</b></span><span><span>تاريخ التسليم</span><b>${sh.date||'—'}</b></span><span><span>صور المواد</span><b>${sh.lines.filter(l=>l.img).length} من ${sh.lines.length}</b></span></div>
-  <div class="k2" style="margin-top:10px"><label>رقم الحاوية<input id="sh-id" dir="ltr" data-f="shid.x" value="${esc(sh.id)}"></label><label>التاريخ<input id="sh-date" type="date" data-f="shdate.x" value="${esc(sh.date)}"></label></div>
+ else if(!sh.lines.length||step===1) h=`${dots}<p class="step">الخطوة 1 من ${N} · الشيت</p><div class="card">${sh.lines.length?`<div class="file"><i>XLSX</i><div class="nm"><b class="ltr fname">${esc(sh.file)}</b><small>${sh.lines.length} مادة${sh.totals?'، '+sh.totals.ctn+' كارتونة':''} · صور ${sh.lines.filter(l=>l.img).length} من ${sh.lines.length}</small></div></div>
+  ${sh.from?`<div class="legend" style="margin-top:12px"><span><span>المورّد</span><b class="ltr" style="overflow-wrap:anywhere;text-align:end">${esc(sh.from)}</b></span></div>`:''}
+  <div class="k2" style="margin-top:10px"><label>رقم الحاوية<input id="sh-id" dir="ltr" data-f="shid.x" value="${esc(sh.id)}"></label><label>تاريخ التسليم<input id="sh-date" type="date" data-f="shdate.x" value="${esc(sh.date)}"></label></div>
+  <p class="note" style="margin:6px 0 0">انقرن من راس الشيت. صحّحهن إذا غلط.</p>
   <label class="btn full" style="margin-top:10px">${svg('import')}اختيار ملف ثاني<input type="file" id="xfile" accept=".xlsx,.xls" style="display:none"></label>`
   :`<p style="margin:0 0 12px">اختار ملف الإكسل اللي دزه المورّد. يگدر يجي من الواتساب أو التنزيلات أو گوگل درايف.</p><label class="btn p full" style="color:var(--onr)">${svg('import')}اختيار ملف إكسل<input type="file" id="xfile" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none"></label><p class="note" style="margin:10px 0 0">أو من الواتساب نفسه: اضغط مشاركة على الملف واختار غزالة بيوتي.</p>`}</div>
   ${busy?`<p class="note" style="margin:10px 2px">${esc(busy)}</p>`:''}
@@ -319,6 +324,7 @@ const TAB={reports:'more',item:'stock',preview:'invoice',invview:'more',import:'
 
 function draw(){
  const [t,sub,back,h]=R[view]();
+ $('phone').classList.toggle('sub',!!back||view==='connect');
  $('hd').innerHTML=`${back?`<button class="back" data-go="${back}" aria-label="رجوع">${svg('back')}</button>`:''}<h1>${t}${sub?`<small>${sub}</small>`:''}</h1><button class="sync" id="sync" data-act="syncnow" aria-live="polite"></button>`;
  paintSync($('sync'));
  const on=TAB[view]||view;
@@ -393,7 +399,7 @@ ph.addEventListener('click',async e=>{
  else if(a==='syncnow'){if(OUT.length)flush();else{await loadRemote();draw()}}
  else if(a==='cf-save'){let api_=$('cf-api').value.trim(),key=$('cf-key').value.trim();const pl=parseConnect(api_);if(pl){api_=pl.api;key=pl.key}else if(pl===false){toast('رابط الربط ناقص. انسخه كله مرة ثانية.');return}
   if(!/^https:\/\//.test(api_)||!key){toast('الصق رابط الربط كله، أو الرابط والمفتاح.');return}setCfg(api_,key);toast('دا أربط…');if(await loadRemote()){toast('انربط بالشيت.');go('home')}else toast('ما گدرت أوصل: '+syncErr)}
- else if(a==='reload'){if(await loadRemote())toast('تحدثت البيانات من الشيت.');draw()}
+ else if(a==='reload'){setSync('loading');draw();if(await loadRemote())toast('تحدثت البيانات من الشيت.');draw()}
  else if(a==='item'){sel=b.dataset.k;if(view!=='item')from=view;go('item')}
  else if(a==='openinv'){selInv=b.dataset.n;go('invview')}
  else if(a==='newship'){SH.push(newDraft());ci=SH.length-1;step=1;draw();$('main').scrollTop=0}
@@ -582,7 +588,7 @@ async function start(){
  const j=SH.findIndex(x=>!x.saved);ci=j>=0?j:SH.length-1;
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  route();if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
- if(CFG){const ok=await loadRemote();const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;if(ok||OUT.length)draw();flush()}
+ if(CFG){const ok=await loadRemote();const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
  takeShared();
  addEventListener('online',()=>flush());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&CFG){if(OUT.length)flush();else loadRemote().then(ok=>{if(ok&&!$('sheet').innerHTML&&!/^(invoice|preview|import|item|adjust|rates|customers)$/.test(view))draw()})}});

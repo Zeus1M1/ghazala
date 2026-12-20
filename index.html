@@ -110,7 +110,15 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .sheet{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:8}
 .sheet>div{background:var(--panel);width:100%;border-radius:22px 22px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
 .sheet .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
-.file{display:flex;gap:12px;align-items:center}
+.file{display:flex;gap:12px;align-items:center}.file .nm{flex:1;min-width:0}.file .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:end}
+.phone.sub nav{display:none}.phone.sub .toast{bottom:24px}
+.sync:empty{display:none}
+header h1{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kpi b{font-size:clamp(15px,4.6vw,18px);overflow-wrap:anywhere}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.spin{display:block;width:34px;height:34px;margin:0 auto 12px;border-radius:99px;border:3px solid var(--line);border-top-color:var(--rouge);animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 .file i{width:40px;height:48px;border-radius:6px;background:#1d7a53;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:11px;flex:none}
 .toast{position:absolute;inset-inline:12px;bottom:84px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-weight:600;font-size:14.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
