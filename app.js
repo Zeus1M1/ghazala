@@ -11,7 +11,8 @@ const emptyBox=(t,s,btn)=>`<div class="card empty"><b>${t}</b><span class="mut">
 /* ---------- الشاشات: كل وحدة ترجع [العنوان، تحته، رجوع، المحتوى] ---------- */
 function connect(){
  return ['ربط التطبيق','بشيت گوگل','',`<div class="card stack"><p style="margin:0">التطبيق يحفظ كل شي بشيت گوگل بحسابك. افتح <b>رابط الربط</b> اللي يطلع من الـApps Script على هالموبايل، والتطبيق يرتبط لوحده.</p>
- <p class="note" style="margin:0">أو الصق الرابط والمفتاح هنا:</p>
+ ${(navigator.standalone||matchMedia('(display-mode: standalone)').matches)&&/iPhone|iPad|iPod/.test(navigator.userAgent)?'<p class="note" style="margin:0;color:var(--warn)">بالآيفون، التطبيق اللي بالشاشة الرئيسية ما يشوف ربط سفاري. انسخ رابط الربط كله والصقه بالخانة الأولى هنا.</p>':''}
+ <p class="note" style="margin:0">أو الصق رابط الربط كله هنا، أو الرابط والمفتاح:</p>
  <label>رابط الربط كله، أو رابط الـApps Script<input id="cf-api" dir="ltr" value="${esc(CFG?CFG.api:'')}" placeholder="https://…" autocomplete="off"></label>
  <label>المفتاح (إذا لصقت رابط الربط، اتركه فارغ)<input id="cf-key" dir="ltr" value="${esc(CFG?CFG.key:'')}" autocomplete="off"></label>
  <button class="btn p full" data-act="cf-save">ربط</button></div>`];
