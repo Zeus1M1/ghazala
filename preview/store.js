@@ -14,7 +14,7 @@ let REV=0,syncState='',syncErr='',flushing=false,retryT=null,loadedOnce=false;
 
 let DEMO_SEED=null;
 async function demoApi(action){
- if(action==='load'){if(PREVIEW)await new Promise(r=>setTimeout(r,1600));const st=lsGet(LS.state,null);if(st&&lsGet(LSP+'seeded',0))return Object.assign({ok:true,photos:{}},st);lsSet(LSP+'seeded',1);if(!DEMO_SEED)DEMO_SEED=await (await fetch('demo.json')).json();return Object.assign({ok:true,rev:0,photos:{}},JSON.parse(JSON.stringify(DEMO_SEED)))}
+ if(action==='load'){if(PREVIEW)await new Promise(r=>setTimeout(r,2800));const st=lsGet(LS.state,null);if(st&&lsGet(LSP+'seeded',0))return Object.assign({ok:true,photos:{}},st);lsSet(LSP+'seeded',1);if(!DEMO_SEED)DEMO_SEED=await (await fetch('demo.json')).json();return Object.assign({ok:true,rev:0,photos:{}},JSON.parse(JSON.stringify(DEMO_SEED)))}
  if(action==='save')return {ok:true,rev:REV+1};
  if(action==='pdf')return {ok:true,url:'https://example.com/invoice.pdf'};
  if(action==='photo')return {ok:true,big:''};
