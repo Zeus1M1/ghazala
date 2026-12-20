@@ -21,7 +21,7 @@ function home(){
  const val=P.reduce((s,p)=>s+stockVal(p),0),owe=C.reduce((s,c)=>s+(c.gone?0:Math.max(0,c.bal)),0);
  const mon=liveI().filter(x=>x.d.startsWith(monthKey())),lows=P.filter(low),dr=SH.find(x=>!x.saved&&x.lines.length);
  const intro=!P.length?emptyBox('أهلاً بغزالة بيوتي','ابدي باستيراد شيت الحاوية من الصين، والمخزن يتعبى لوحده.',`<button class="btn p full" style="margin-top:12px" data-go="import">${svg('import')}استيراد شيت</button>`):'';
- return [esc(S.biz),todayLong(),'',`${!CFG?`<div class="banner">التطبيق مو مربوط بالشيت. <a href="#connect">اربطه</a></div>`:''}${intro}
+ return [esc(S.biz),todayLong(),'',`${DEMO?'<div class="banner">هاي نسخة تجربة ببيانات وهمية. ما توصل للشيت.</div>':''}${!CFG?`<div class="banner">التطبيق مو مربوط بالشيت. <a href="#connect">اربطه</a></div>`:''}${intro}
  <div class="k2" style="${intro?'margin-top:10px':''}">
   <div class="card kpi hot"><span>قيمة البضاعة بالمخزن</span><b>${iqd(val)}</b><small>بالكلفة النهائية</small></div>
   <div class="card kpi"><span>ديون الزبائن</span><b>${iqd(owe)}</b><small>على ${C.filter(c=>!c.gone&&c.bal>0).length} زبائن</small></div>

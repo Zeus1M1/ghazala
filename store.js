@@ -1,13 +1,27 @@
 /* غزالة بيوتي: الحفظ بشيت گوگل. كل تغيير ينحط بطابور، وينرسل بالترتيب، ويعيد المحاولة إذا انقطع النت. */
 'use strict';
-const LS={cfg:'gz.cfg',state:'gz.state',photos:'gz.photos',ui:'gz.ui',out:'gz.outbox'};
+/* نسخة التجربة (?demo=1): بيانات وهمية، تخزين منفصل، وما توصل للشيت أبداً */
+const DEMO=/[?&]demo=1/.test(location.search);
+{const th=(location.search.match(/[?&]theme=(dark|light)/)||[])[1];if(th)document.documentElement.dataset.theme=th}
+const LSP=DEMO?'gzdemo.':'gz.';
+const LS={cfg:LSP+'cfg',state:LSP+'state',photos:LSP+'photos',ui:LSP+'ui',out:LSP+'outbox'};
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-let CFG=lsGet(LS.cfg,null);
+let CFG=DEMO?{api:'demo',key:'demo'}:lsGet(LS.cfg,null);
 let OUT=lsGet(LS.out,[]);
 let REV=0,syncState='',syncErr='',flushing=false,retryT=null,loadedOnce=false;
 
+let DEMO_SEED=null;
+async function demoApi(action){
+ if(action==='load'){const st=lsGet(LS.state,null);if(st)return Object.assign({ok:true,photos:{}},st);if(!DEMO_SEED)DEMO_SEED=await (await fetch('demo.json')).json();return Object.assign({ok:true,rev:0,photos:{}},JSON.parse(JSON.stringify(DEMO_SEED)))}
+ if(action==='save')return {ok:true,rev:REV+1};
+ if(action==='pdf')return {ok:true,url:'https://example.com/invoice.pdf'};
+ if(action==='photo')return {ok:true,big:''};
+ if(action==='fbconfig')return {ok:true,cfg:null};
+ throw new Error('بنسخة التجربة ما يشتغل هذا.');
+}
 async function api(action,data){
+ if(DEMO)return demoApi(action,data);
  if(!CFG||!CFG.api)throw new Error('noconf');
  let r;
  try{r=await fetch(CFG.api,{method:'POST',body:JSON.stringify(Object.assign({},data||{},{action,key:CFG.key})),redirect:'follow'})}
@@ -95,7 +109,7 @@ async function loadRemote(){
   applyData(d);PH={};Object.entries(d.photos||{}).forEach(([k,v])=>{if(typeof v==='string'&&v.startsWith('data:image'))PH[k]=v});savePhotos();saveLocal();loadedOnce=true;setSync('ok');return true}
  catch(e){setSync('bad',e.offline?'ماكو إنترنت':e.message);return false}
 }
-function setCfg(api,key){CFG={api:String(api).trim(),key:String(key).trim()};lsSet(LS.cfg,CFG)}
+function setCfg(api,key){if(DEMO)return;CFG={api:String(api).trim(),key:String(key).trim()};lsSet(LS.cfg,CFG)}
 /* رابط الربط: يقبل الرابط حتى لو الواتساب أو المتصفح رمّز علامة = أو شال الحشو من آخره */
 function parseConnect(text){
  let t=String(text||'');try{t=decodeURIComponent(t)}catch(e){}
@@ -105,6 +119,7 @@ function parseConnect(text){
  return false;
 }
 function readConnectHash(){
+ if(DEMO)return null;
  const o=parseConnect(location.href);if(o===null)return null;
  history.replaceState(null,'',location.pathname+'#home');
  if(!o)return false;setCfg(o.api,o.key);return true;
