@@ -429,7 +429,7 @@ function itemsReport(){
  const secs=isec<0?S.secs.map((_,i)=>i):[isec];
  let h=`<div class="seg" role="group" aria-label="فترة المبيع والربح" style="grid-template-columns:repeat(4,1fr);margin:6px 0 8px">${Object.entries(IPR).map(([k,t])=>`<button data-act="ipr" data-v="${k}" class="${ipr===k?'on':''}" aria-pressed="${ipr===k}">${t}</button>`).join('')}</div>
  <div class="chips" role="group" aria-label="الأقسام"><button data-act="isec" data-v="-1" class="${isec<0?'on':''}" aria-pressed="${isec<0}">كل الأقسام</button>${S.secs.map((n,i)=>`<button data-act="isec" data-v="${i}" class="${isec===i?'on':''}" aria-pressed="${isec===i}">${esc(n)}</button>`).join('')}</div>
- <p class="note" style="margin:6px 2px 10px">${R0?`انباع والربح بس لـ${IPR[ipr]} (${esc(R0.label.replace(/^[^·]*· /,''))}). الكلي والباقي هسه.`:'كل رقم يتحدث ويا كل فاتورة. الربح = سعر البيع ناقص كلفة الدفعة اللي طلعت منها القطعة.'}</p>`;
+ <p class="note" style="margin:6px 2px 10px">${R0?`المبيع والربح بس ${IPR[ipr]} (${esc(R0.label.replace(/^[^·]*· /,''))}). الكلي والباقي هسه.`:'كل رقم يتحدث ويا كل فاتورة. الربح = سعر البيع ناقص كلفة الدفعة اللي طلعت منها القطعة.'}</p>`;
  if(isec<0)h+=kpis(P.map(rowOf));
  secs.forEach(i=>{const A=P.filter(p=>(p.sec||0)===i).map(rowOf).sort((a,b)=>b.q-a.q||b.got-a.got);
   h+=`<h2>${esc(S.secs[i])}</h2>`;
