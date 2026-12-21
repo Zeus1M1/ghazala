@@ -1,5 +1,5 @@
 /* غزالة بيوتي: يفتح التطبيق بسرعة، ويستلم الملفات المشاركة من الواتساب، ويطلع الإشعارات. */
-const V='gz-v12';
+const V='gz-v13';
 const SHELL=['./','index.html','logic.js','files.js','store.js','app.js','manifest.webmanifest','demo.json','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='gz-share').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
