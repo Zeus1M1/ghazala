@@ -1,6 +1,6 @@
 /* غزالة بيوتي: الشاشات والأزرار. */
 'use strict';
-let justSaved=false,payc=-1,cq='',BIG={},ZOOM=null,FILE=null,ci=-1,from='stock',sel='',selInv='',view='home',q='',step=1,sheet='',fsec=-1,addc=false,retInv=false,ec=-1,dc=-1,rp='stock',per='m',W=null,pendSheet='',busy='',adj={k:'',dir:-1,q:'',why:'تالف'},PDFC={},IMGC={};
+let justSaved=false,payc=-1,cq='',BIG={},ZOOM=null,FILE=null,ci=-1,from='stock',sel='',selInv='',view='home',q='',step=1,sheet='',fsec=-1,addc=false,retInv=false,ec=-1,dc=-1,rp='stock',per='m',ipr='a',isec=-1,W=null,pendSheet='',busy='',adj={k:'',dir:-1,q:'',why:'تالف'},PDFC={},IMGC={};
 let invPick=true,iq='',stc=-1,invBack='history';
 const DR=()=>SH[ci];
 let UNDO=null,PV_WAIT=PREVIEW,goBack=false;
@@ -411,9 +411,37 @@ function rates(){
   <div class="k2"><button class="btn" data-act="reload">تحديث من الشيت</button><button class="btn" data-go="connect">تغيير الربط</button></div></div>`];
 }
 
+/* تقرير كل مادة حسب القسم: الكلي اللي إجانا، شكد انباع، شكد باقي، وشكد ربحت.
+ الكلي = الباقي + اللي انباع بكل الفواتير − التصحيحات (تالف أو ناقص أو زايد). المبيع والربح حسب الفترة المختارة. */
+const IPR={a:'كل الفترة',m:'هالشهر',w:'هالأسبوع',d:'اليوم'};
+function itemsReport(){
+ const R0=ipr==='a'?null:perRange(ipr,0),inR=d=>!R0||(d>=R0.a&&d<=R0.b);
+ const all={},sold={};liveI().forEach(x=>x.lines.forEach(l=>{all[l.k]=(all[l.k]||0)+l.q;if(!inR(x.d))return;const o=sold[l.k]||(sold[l.k]={q:0,amt:0,pr:0});o.q+=l.q;o.amt+=l.q*l.pr;o.pr+=l.q*(l.pr-(l.c||0))}));
+ const adj={};M.forEach(x=>{if(x.aj&&x.k)adj[x.k]=(adj[x.k]||0)+(+x.q||0)});
+ const disc=liveI().filter(x=>inR(x.d)).reduce((s,x)=>s+(+x.disc||0),0);
+ const rowOf=p=>{const o=sold[p.k]||{q:0,amt:0,pr:0},aj=adj[p.k]||0,got=Math.max(0,p.stock+(all[p.k]||0)-aj);return {p,got,q:o.q,left:p.stock,pr:o.pr,amt:o.amt,aj}};
+ const pcs=n=>`<span class="num">${f0(n)}</span>`;
+ const nz=v=>v<0?'<span style="color:var(--warn)">− '+iqd(-v)+'</span>':iqd(v);
+ const kpis=A=>{const got=A.reduce((s,r)=>s+r.got,0),q=A.reduce((s,r)=>s+r.q,0),left=A.reduce((s,r)=>s+r.left,0),pr=A.reduce((s,r)=>s+r.pr,0);
+  return `<div class="k2"><div class="card kpi"><span>الكلي اللي إجانا</span><b>${pcs(got)} قطعة</b><small>${dz(got)}</small></div><div class="card kpi"><span>انباع${R0?' '+IPR[ipr]:''}</span><b>${pcs(q)} قطعة</b><small>${dz(q)}</small></div><div class="card kpi"><span>الباقي هسه</span><b>${pcs(left)} قطعة</b><small>${dz(left)}</small></div><div class="card kpi ${pr<0?'warn':'hot'}"><span>الربح${R0?' '+IPR[ipr]:''}</span><b>${nz(pr)}</b><small>من ${f0(A.reduce((s,r)=>s+r.amt,0))} د.ع مبيعات</small></div></div>`};
+ const itRow=r=>{const p=r.p,w=r.got?Math.min(100,Math.max(0,(r.got-r.left)/r.got*100)):0;
+  return `<button class="it" data-act="item" data-k="${esc(p.k)}" style="align-items:flex-start">${pic(p.k)}<div class="nm" style="flex:1;min-width:0"><b>${esc(p.ar)}</b><small class="iq"><span>الكلي ${pcs(r.got)}</span><span>انباع ${pcs(r.q)}</span><span>باقي ${pcs(r.left)}</span>${r.aj?`<span style="color:var(--warn)">تصحيح ${r.aj>0?'+':'−'}${f0(Math.abs(r.aj))}</span>`:''}</small><div class="bar" style="height:6px;margin-top:6px" aria-hidden="true"><i style="width:${w}%;background:var(--rouge)"></i></div></div><div class="rt"><b class="num" style="color:var(${r.pr<0?'--warn':'--ok'})">${r.pr<0?'− ':''}${f0(Math.abs(r.pr))}</b><small class="mut">ربح · ${dz(r.q)}</small></div></button>`};
+ const secs=isec<0?S.secs.map((_,i)=>i):[isec];
+ let h=`<div class="seg" role="group" aria-label="فترة المبيع والربح" style="grid-template-columns:repeat(4,1fr);margin:6px 0 8px">${Object.entries(IPR).map(([k,t])=>`<button data-act="ipr" data-v="${k}" class="${ipr===k?'on':''}" aria-pressed="${ipr===k}">${t}</button>`).join('')}</div>
+ <div class="chips" role="group" aria-label="الأقسام"><button data-act="isec" data-v="-1" class="${isec<0?'on':''}" aria-pressed="${isec<0}">كل الأقسام</button>${S.secs.map((n,i)=>`<button data-act="isec" data-v="${i}" class="${isec===i?'on':''}" aria-pressed="${isec===i}">${esc(n)}</button>`).join('')}</div>
+ <p class="note" style="margin:6px 2px 10px">${R0?`المبيع والربح بس ${IPR[ipr]} (${esc(R0.label.replace(/^[^·]*· /,''))}). الكلي والباقي هسه.`:'كل رقم يتحدث ويا كل فاتورة. الربح = سعر البيع ناقص كلفة الدفعة اللي طلعت منها القطعة.'}</p>`;
+ if(isec<0)h+=kpis(P.map(rowOf));
+ secs.forEach(i=>{const A=P.filter(p=>(p.sec||0)===i).map(rowOf).sort((a,b)=>b.q-a.q||b.got-a.got);
+  h+=`<h2>${esc(S.secs[i])}</h2>`;
+  if(!A.length){h+='<div class="card mut">ماكو مواد بهالقسم.</div>';return}
+  if(isec>=0)h+=kpis(A);else{const q=A.reduce((s,r)=>s+r.q,0),pr=A.reduce((s,r)=>s+r.pr,0),got=A.reduce((s,r)=>s+r.got,0),left=A.reduce((s,r)=>s+r.left,0);h+=`<div class="card"><div class="legend" style="margin-top:0"><span><span>الكلي</span><b>${f0(got)} قطعة</b></span><span><span>انباع</span><b>${f0(q)} قطعة</b></span><span><span>الباقي</span><b>${f0(left)} قطعة</b></span><span><span>الربح</span><b>${nz(pr)}</b></span></div></div>`}
+  h+=`<div class="list" style="margin-top:8px">${A.map(itRow).join('')}</div>`});
+ if(disc)h+=`<p class="note" style="margin:10px 2px 0">خصومات الفواتير (${f0(disc)} د.ع) مو مطروحة من ربح المواد، لأن الخصم على الفاتورة كلها.</p>`;
+ return h;
+}
 function reports(){
  const mo=per==='m',IV=liveI().filter(x=>!mo||x.d.startsWith(monthKey()));
- const tabs=[...(EXPON?[['sum','الملخص']]:[]),['stock','المخزن'],['sales','المبيعات'],['profit','الأرباح'],['cust','الزبائن'],['ship','الحاويات']];
+ const tabs=[...(EXPON?[['sum','الملخص']]:[]),['items','كل مادة'],['stock','المخزن'],['sales','المبيعات'],['profit','الأرباح'],['cust','الزبائن'],['ship','الحاويات']];
  const nm=k=>(prod(k)||{ar:k}).ar;
  const row=(a,b)=>`<span><span>${a}</span><b>${b}</b></span>`;
  const perSeg=`<div class="seg" role="group" aria-label="الفترة" style="margin:6px 0 12px"><button data-act="per" data-v="m" class="${mo?'on':''}">${monthName()}</button><button data-act="per" data-v="a" class="${mo?'':'on'}">كل الفترة</button></div>`;
@@ -425,16 +453,20 @@ function reports(){
  const pRow=(k,right)=>{const p=prod(k)||{k,ar:k};return itemRow(p,right,prod(k)?'item':'')};
  let h=`<div class="chips" role="group" aria-label="نوع التقرير">${tabs.map(t=>`<button data-act="rp" data-v="${t[0]}" class="${rp===t[0]?'on':''}">${t[1]}</button>`).join('')}</div><div id="rpbody">`;
  if(rp==='sum'&&EXPON)h+=sumReport(row,pRow);
+ else if(rp==='items')h+=itemsReport();
  else if(rp==='stock'){
   const val=P.reduce((s,p)=>s+stockVal(p),0),sv=P.reduce((s,p)=>s+p.stock*sellOf(p),0);
+  /* ربح اللي انباع فعلاً، من كل الفواتير: سعر البيع ناقص كلفة دفعته */
+  const spr={},sq={};liveI().forEach(x=>x.lines.forEach(l=>{spr[l.k]=(spr[l.k]||0)+l.q*(l.pr-(l.c||0));sq[l.k]=(sq[l.k]||0)+l.q}));
+  const prOf=A=>A.reduce((s,p)=>s+(spr[p.k]||0),0),qOf=A=>A.reduce((s,p)=>s+(sq[p.k]||0),0),sgn=v=>v<0?'<span style="color:var(--warn)">− '+iqd(-v)+'</span>':iqd(v);
   const sold=new Set();liveI().filter(x=>x.d>=daysAgo(30)).forEach(x=>x.lines.forEach(l=>sold.add(l.k)));
   const slow=P.filter(p=>p.stock>0&&!sold.has(p.k));
   const lost=M.filter(x=>x.q<0&&x.aj&&x.d.startsWith(monthKey()));
-  h+=`<div class="k2" style="margin-top:8px"><div class="card kpi hot"><span>المخزن بالكلفة</span><b>${iqd(val)}</b><small>${f0(P.reduce((s,p)=>s+p.stock,0))} قطعة</small></div><div class="card kpi"><span>بسعر البيع</span><b>${iqd(sv)}</b><small>ربح متوقع ${f0(sv-val)}</small></div></div>
+  h+=`<div class="k2" style="margin-top:8px"><div class="card kpi hot"><span>المخزن بالكلفة</span><b>${iqd(val)}</b><small>${f0(P.reduce((s,p)=>s+p.stock,0))} قطعة</small></div><div class="card kpi"><span>بسعر البيع</span><b>${iqd(sv)}</b><small>ربح متوقع ${f0(sv-val)}</small></div><div class="card kpi hot"><span>ربح اللي انباع</span><b>${sgn(prOf(P))}</b><small>${f0(qOf(P))} قطعة انباعت</small></div><div class="card kpi"><span>انباع</span><b>${dz(qOf(P))}</b><small>من كل الفواتير</small></div></div>
   ${S.secs.map((n,i)=>{const A=P.filter(p=>p.sec===i),pcs=A.reduce((s,p)=>s+p.stock,0),v=A.reduce((s,p)=>s+stockVal(p),0),w=A.reduce((s,p)=>s+p.stock*sellOf(p),0),lw=A.filter(low).length;
    if(!A.length)return `<h2>${esc(n)}</h2><div class="card mut">ماكو مواد بهالقسم.</div>`;
-   return `<h2>${esc(n)}</h2><div class="card"><div class="legend">${row('المواد',A.length)}${row('القطع',f0(pcs)+' قطعة · '+dz(pcs))}${row('الكراتين',A.reduce((s,p)=>s+p.stock/(p.pc||1),0).toFixed(1))}${row('القيمة بالكلفة',iqd(v))}${row('القيمة بسعر البيع',iqd(w))}</div>${lw?`<p class="note" style="margin:8px 0 0;color:var(--warn)">${nW(lw,'m')} قربت تخلص</p>`:''}</div>
-   <div class="list" style="margin-top:8px">${A.map(p=>itemRow(p,`<b>${f0(p.stock)} قطعة</b><small class="mut">${f0(stockVal(p))} د.ع</small>`,'item')).join('')||'<div class="it mut">ماكو مواد بهالقسم.</div>'}</div>`}).join('')}
+   return `<h2>${esc(n)}</h2><div class="card"><div class="legend">${row('المواد',A.length)}${row('القطع',f0(pcs)+' قطعة · '+dz(pcs))}${row('الكراتين',A.reduce((s,p)=>s+p.stock/(p.pc||1),0).toFixed(1))}${row('القيمة بالكلفة',iqd(v))}${row('القيمة بسعر البيع',iqd(w))}${row('انباع',f0(qOf(A))+' قطعة · '+dz(qOf(A)))}${row('<b>ربح اللي انباع</b>',sgn(prOf(A)))}</div>${lw?`<p class="note" style="margin:8px 0 0;color:var(--warn)">${nW(lw,'m')} قربت تخلص</p>`:''}</div>
+   <div class="list" style="margin-top:8px">${A.map(p=>itemRow(p,`<b>${f0(p.stock)} قطعة</b><small class="mut">${f0(stockVal(p))} د.ع</small>${sq[p.k]?`<small style="color:var(${(spr[p.k]||0)<0?'--warn':'--ok'})">ربح ${(spr[p.k]||0)<0?'−':''}${f0(Math.abs(spr[p.k]||0))}</small>`:''}`,'item')).join('')||'<div class="it mut">ماكو مواد بهالقسم.</div>'}</div>`}).join('')}
   <h2>ما انباعت آخر 30 يوم</h2><div class="list">${slow.map(p=>itemRow(p,`<b>${f0(p.stock)} قطعة</b><small class="mut">${esc(S.secs[p.sec])}</small>`,'item')).join('')||'<div class="it mut">كل المواد انباع منها بآخر 30 يوم.</div>'}</div>
   <h2>تالف وناقص بـ${monthName()}</h2><div class="list">${lost.map(x=>`<div class="it"><div class="nm"><b>${esc(nm(x.k))}</b><small>${x.d} · ${esc(x.why)}</small></div><b class="rt" style="color:var(--warn)">${f0(-x.q)} قطعة</b></div>`).join('')||'<div class="it mut">ماكو تالف أو ناقص.</div>'}</div>`;
  }
@@ -634,7 +666,9 @@ ph.addEventListener('click',async e=>{
  else if(a==='dlz'){D.dl={z:b.dataset.v,ctn:null,rate:null};draw()}
  else if(a==='rp'){rp=b.dataset.v;draw();$('main').scrollTop=0;countUp($('main'))}
  else if(a==='per'){per=b.dataset.v;draw();countUp($('main'))}
- else if(a==='rpshare'){busy='pdf';draw();try{const tab=({stock:'المخزن',sales:'المبيعات',profit:'الأرباح',cust:'الزبائن',ship:'الحاويات'})[rp];const bytes=await reportPdf($('rpbody'),'تقرير '+tab+' · '+S.biz,today()+(rp==='sales'||rp==='profit'?' · '+(per==='m'?monthName():'كل الفترة'):''));busy='';FILE={bytes,name:'تقرير '+tab+' '+today()+'.pdf'};sheet='file';draw()}catch(err){busy='';draw();toast('ما گدرت أسوي PDF للتقرير: '+(err.message||err))}}
+ else if(a==='ipr'){ipr=b.dataset.v;draw();countUp($('main'))}
+ else if(a==='isec'){isec=+b.dataset.v;draw();countUp($('main'))}
+ else if(a==='rpshare'){busy='pdf';draw();try{const tab=({items:'المواد'+(isec>=0?' · '+S.secs[isec]:''),stock:'المخزن',sales:'المبيعات',profit:'الأرباح',cust:'الزبائن',ship:'الحاويات'})[rp];const bytes=await reportPdf($('rpbody'),'تقرير '+tab+' · '+S.biz,today()+(rp==='sales'||rp==='profit'?' · '+(per==='m'?monthName():'كل الفترة'):rp==='items'?' · المبيع: '+IPR[ipr]:''));busy='';FILE={bytes,name:'تقرير '+tab+' '+today()+'.pdf'};sheet='file';draw()}catch(err){busy='';draw();toast('ما گدرت أسوي PDF للتقرير: '+(err.message||err))}}
  else if(a==='ajdir'){adj.dir=+b.dataset.v;draw()}
  else if(a==='ajsave'){const p=prod(adj.k),n=Math.round(+adj.q||0);if(!p||!(n>0)){toast('اكتب عدد القطع.');return}
   if(adj.dir<0&&n>p.stock){toast('الموجود بس '+f0(p.stock)+' قطعة.');return}
