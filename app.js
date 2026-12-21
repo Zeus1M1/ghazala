@@ -1,6 +1,6 @@
 /* غزالة بيوتي: الشاشات والأزرار. */
 'use strict';
-let justSaved=false,payc=-1,cq='',BIG={},ZOOM=null,FILE=null,ci=-1,from='stock',sel='',selInv='',view='home',q='',step=1,sheet='',fsec=-1,addc=false,retInv=false,ec=-1,dc=-1,rp='stock',per='m',W=null,pendSheet='',busy='',adj={k:'',dir:-1,q:'',why:'تالف'},PDFC={};
+let justSaved=false,payc=-1,cq='',BIG={},ZOOM=null,FILE=null,ci=-1,from='stock',sel='',selInv='',view='home',q='',step=1,sheet='',fsec=-1,addc=false,retInv=false,ec=-1,dc=-1,rp='stock',per='m',W=null,pendSheet='',busy='',adj={k:'',dir:-1,q:'',why:'تالف'},PDFC={},IMGC={};
 let invPick=true,iq='',stc=-1,invBack='history';
 const DR=()=>SH[ci];
 let UNDO=null,PV_WAIT=PREVIEW,goBack=false;
@@ -391,14 +391,13 @@ function sheetHtml(){
  if(sheet==='zoom'&&ZOOM)return `<div class="viewer" data-act="close" role="dialog" aria-label="الصورة"><img src="${esc(ZOOM.src)}" alt="" data-act="close"><div class="vcap" data-act="close">${esc(ZOOM.title||'')}${ZOOM.wait?' · دا تتحمل الصورة الكبيرة…':''}</div><button class="vx" data-act="close" data-v="x" aria-label="سد">×</button></div>`;
  if(sheet==='held'){const hs=S.held||[];return `<div class="sheet" data-act="close"><div role="dialog" aria-label="الفواتير المعلقة"><div class="grab"></div><b>الفواتير المعلقة</b><p class="note" style="margin:4px 0 10px">ما نقصت من المخزن ولا انضافت لحساب الزبون. كمّلها لما الزبون يثبت.</p><div class="list">${hs.map(h=>{const c=C[h.cu];return `<div class="it" style="flex-wrap:wrap"><div class="nm" style="flex:1"><b>${esc(c?c.ar:'—')}${c&&c.gone?' (محذوف)':''}</b><small>${h.at} · ${nW(h.lines.length,'m')} · ${iqd(heldTot(h))}</small></div><div class="row"><button class="btn sm" data-act="helddel" data-v="${esc(h.id)}" aria-label="حذف">حذف</button><button class="btn sm p" data-act="heldopen" data-v="${esc(h.id)}">كمّل</button></div></div>`}).join('')||'<div class="it mut">ماكو فواتير معلقة.</div>'}</div><button class="btn full" style="margin-top:10px" data-act="close" data-v="x">سد</button></div></div>`}
  if(sheet==='file'&&FILE)return `<div class="sheet" data-act="close"><div role="dialog" aria-label="الملف جاهز"><div class="grab"></div><b>${esc(FILE.name)} جاهز</b><p class="note" style="margin:6px 0 12px">اضغط مشاركة واختار الواتساب أو الملفات.</p><button class="btn p full" data-act="sharefile">${svg('share')}مشاركة</button><button class="btn full" style="margin-top:8px" data-act="close" data-v="x">سد</button></div></div>`;
- if(sheet==='wa'&&W){const link=W.url!=null?`https://wa.me/${W.ph}?text=${encodeURIComponent(waText(W.x,W.url))}`:'';
+ if(sheet==='wa'&&W){const link=`https://wa.me/${W.ph}?text=${encodeURIComponent(waText(W.x))}`;
   return `<div class="sheet" data-act="close"><div role="dialog" aria-label="إرسال للزبون"><div class="grab"></div><b>فاتورة ${esc(W.x.n)} لـ ${esc(W.name)}</b>
-  <div class="row sp" style="margin-top:8px"><span class="mut">ينفتح الواتساب على</span><b class="ltr">${waShow(W.ph)}</b></div>
-  <div class="msg" dir="auto">${esc(waText(W.x,W.url==null?'…':W.url))}</div>
-  ${W.url==null?`<button class="btn wa full" disabled>${W.err?esc(W.err):'دا أجهز رابط الفاتورة…'}</button>`:`<a class="btn wa full" href="${esc(link)}" target="_blank" rel="noopener" data-act="wadone">${svg('share')}افتح محادثة ${esc(W.name)}</a>`}
-  ${W.err?`<button class="btn full" style="margin-top:8px" data-act="waretry">جرّب مرة ثانية</button>`:''}
-  <p class="note" style="margin:8px 0">الواتساب ينفتح على محادثة الزبون والرسالة مكتوبة، وانت تضغط إرسال. ${W.url?'رابط الفاتورة يفتحه أي واحد عنده الرابط.':''}</p>
-  <div class="k2"><button class="btn" data-act="sharepdf" data-n="${esc(W.x.n)}">مشاركة PDF</button><button class="btn" data-act="close" data-v="x">سد</button></div></div></div>`}
+  <div class="row sp" style="margin-top:8px"><span class="mut">رقم الزبون</span><b class="ltr">${waShow(W.ph)}</b></div>
+  <div class="msg" dir="auto">${esc(waText(W.x))}</div>
+  ${W.img?`<button class="btn wa full" data-act="waimg">${svg('share')}إرسال صورة الفاتورة ويا الرسالة</button>`:`<button class="btn wa full" disabled>${W.err?esc(W.err):'دا أجهز صورة الفاتورة…'}</button>`}
+  <p class="note" style="margin:8px 0">تنفتح قائمة المشاركة: اختار واتساب وبعدين محادثة ${esc(W.name)}. الرسالة تروح ويا الصورة، وإذا ما طلعت الصق الرسالة لأنها تنسخ لوحدها.</p>
+  <div class="k2"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener" data-act="wadone">الرسالة بس</a><button class="btn" data-act="close" data-v="x">سد</button></div></div></div>`}
  if(sheet==='shipdel'){const sh=SH.find(x=>x.saved&&x.id===DELSH);if(!sh)return '';const n=sh.lines.reduce((s,l)=>s+qty(l),0);return `<div class="sheet" data-act="close"><div role="dialog" aria-label="حذف الحاوية"><div class="grab"></div><b>حذف الحاوية <span class="ltr">${esc(sh.id)}</span>؟</b>
   <p style="margin:8px 0">تنشال ${nW(sh.lines.length,'m')} و${f0(n)} قطعة من المخزن. ما تگدر ترجعها، بس تگدر تستورد الشيت مرة ثانية.</p>
   <div class="k2"><button class="btn" data-act="close" data-v="x">لا</button><button class="btn" style="background:var(--warn);color:#fff;border-color:transparent" data-act="shipdelyes" data-id="${esc(sh.id)}">إي، احذفها</button></div></div></div>`}
@@ -407,9 +406,9 @@ function sheetHtml(){
   <div class="k2"><button class="btn" data-act="close" data-v="x">لا</button><button class="btn" style="background:var(--warn);color:#fff;border-color:transparent" data-act="voidyes" data-n="${esc(x.n)}">إي، ألغيها</button></div></div></div>`}
  return '';
 }
-function waText(x,url){const c=C[x.cu]||{ar:''},en=(x.lang||'ar')!=='ar',m=v=>money(v,x.cur||'IQD',en),paid=+x.paid||0,all=(+x.prev||0)+x.tot-paid;
- return en?[`Hello ${c.en||c.ar},`,`Your invoice from ${S.bizEn}: ${x.n}`,`Date: ${x.d}`,`Total: ${m(x.tot)}${x.dl&&dlTot(x.dl)?' (delivery '+m(dlTot(x.dl))+')':''}`,`Paid now: ${m(paid)}`,`Left on this invoice: ${m(Math.max(0,x.tot-paid))}`,`Your total balance: ${m(Math.abs(all))}${all<0?' credit':''}`,url?`Invoice PDF: ${url}`:'',`Thank you`].filter(Boolean).join('\n')
-  :[`مرحبا ${c.ar}،`,`فاتورتك من ${S.biz}: ${x.n}`,`التاريخ: ${x.d}`,`المجموع: ${m(x.tot)}${x.dl&&dlTot(x.dl)?' (منها توصيل '+m(dlTot(x.dl))+')':''}`,`الواصل: ${m(paid)}`,`الباقي من الفاتورة: ${m(Math.max(0,x.tot-paid))}`,`مجموع حسابك: ${m(Math.abs(all))}${all<0?' لك':''}`,url?`الفاتورة PDF: ${url}`:'',`شكراً لتعاملك ويانا`].filter(Boolean).join('\n')}
+function waText(x){const c=C[x.cu]||{ar:''},en=(x.lang||'ar')!=='ar',m=v=>money(v,x.cur||'IQD',en),paid=+x.paid||0,all=(+x.prev||0)+x.tot-paid;
+ return en?[`Hello ${c.en||c.ar},`,`Your invoice from ${S.bizEn}: ${x.n}`,`Date: ${x.d}`,`Total: ${m(x.tot)}${x.dl&&dlTot(x.dl)?' (delivery '+m(dlTot(x.dl))+')':''}`,`Paid now: ${m(paid)}`,`Left on this invoice: ${m(Math.max(0,x.tot-paid))}`,`Your total balance: ${m(Math.abs(all))}${all<0?' credit':''}`,`Thank you`].filter(Boolean).join('\n')
+  :[`مرحبا ${c.ar}،`,`فاتورتك من ${S.biz}: ${x.n}`,`التاريخ: ${x.d}`,`المجموع: ${m(x.tot)}${x.dl&&dlTot(x.dl)?' (منها توصيل '+m(dlTot(x.dl))+')':''}`,`الواصل: ${m(paid)}`,`الباقي من الفاتورة: ${m(Math.max(0,x.tot-paid))}`,`مجموع حسابك: ${m(Math.abs(all))}${all<0?' لك':''}`,`شكراً لتعاملك ويانا`].filter(Boolean).join('\n')}
 
 function setCu(i){D.cu=i;if(!D.dl)D.dl={z:'',ctn:null,rate:null};if(D.dl.z){D.dl.z=C[i].z||'b';D.dl.rate=null}}
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
@@ -523,6 +522,7 @@ ph.addEventListener('click',async e=>{
  else if(a==='saveinv')saveInv(b.dataset.v==='wa');
  else if(a==='sendwa'){const x=I.find(v=>v.n===b.dataset.n);if(x)sendWa(x)}
  else if(a==='waretry'){if(W)sendWa(W.x)}
+ else if(a==='waimg'){if(!W||!W.img)return;const t=waText(W.x);try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}const r=await shareFile(W.img,W.x.n+'.jpg','image/jpeg',t);if(r==='shared'){sheet='';W=null;draw()}else if(r==='download')toast('نزلت صورة الفاتورة والرسالة انتسخت. دزهن من الواتساب.');else if(r==='tap')toast('اضغط مرة ثانية.')}
  else if(a==='wadone'){setTimeout(()=>{sheet='';W=null;draw()},300)}
  else if(a==='sharepdf'){const x=I.find(v=>v.n===b.dataset.n);if(!x)return;try{const ready=PDFC[x.n];const bytes=ready||(PDFC[x.n]=await invoicePdf(x));const r=await shareFile(bytes,x.n+'.pdf','application/pdf');if(r==='tap'||(!ready&&r==='download')){FILE={bytes,name:x.n+'.pdf'};sheet='file';draw()}}catch(err){toast('ما گدرت أشارك الـPDF.')}}
  else if(a==='voidask'){selInv=b.dataset.n;sheet='void';draw()}
@@ -589,16 +589,14 @@ function saveInv(viaWa){
  if(viaWa)sendWa(x,true);go('invview');
  if(!viaWa) toast('انحفظت الفاتورة '+x.n+'. اضغط مشاركة PDF حتى تدزها.');
  okFx('انحفظت الفاتورة');
- invoicePdf(x).then(bts=>{PDFC[x.n]=bts}).catch(()=>{});
+ invoicePdf(x).then(bts=>{PDFC[x.n]=bts}).catch(()=>{});if(!viaWa)invoiceJpg(x).then(bts=>{IMGC[x.n]=bts}).catch(()=>{});
 }
 async function sendWa(x,afterNav){
  const c=C[x.cu],wn=waNum(c&&c.ph);if(!wn){toast('ما محفوظ رقم واتساب صحيح لهالزبون.');return}
- W={x,ph:wn,name:c.ar,url:x.pdf||null,err:''};if(afterNav)pendSheet='wa';else{sheet='wa';draw()}
- if(x.pdf)return;
- try{const bytes=PDFC[x.n]||(PDFC[x.n]=await invoicePdf(x));
-  const r=await api('pdf',{name:x.n+' '+c.ar,b64:bytesB64(bytes)});
-  x.pdf=r.url;commit([op.I(x)]);if(W&&W.x===x){W.url=r.url;draw()}}
- catch(e){if(W&&W.x===x){W.err=e.offline?'ماكو إنترنت، ما گدرت أرفع الفاتورة':'ما گدرت أرفع الفاتورة: '+e.message;draw()}}
+ W={x,ph:wn,name:c.ar,img:IMGC[x.n]||null,err:''};if(afterNav)pendSheet='wa';else{sheet='wa';draw()}
+ if(W.img)return;
+ try{const bytes=IMGC[x.n]||(IMGC[x.n]=await invoiceJpg(x));if(W&&W.x===x){W.img=bytes;draw()}}
+ catch(e){if(W&&W.x===x){W.err='ما گدرت أسوي صورة الفاتورة';draw()}}
 }
 function voidInv(n){
  const x=I.find(v=>v.n===n);if(!x||x.void)return;

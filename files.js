@@ -230,6 +230,8 @@ async function invoiceCanvas(x){
  return cv;
 }
 async function invoicePdf(x){const cv=await invoiceCanvas(x);return canvasPdf(cv)}
+/* صورة الفاتورة JPEG، تنرسل ويا الرسالة بالمشاركة */
+async function invoiceJpg(x){const cv=await invoiceCanvas(x);return dataUrlBytes(cv.toDataURL('image/jpeg',0.92))}
 
 /* التقرير PDF: نقرا النصوص من الشاشة ونرسمها بنفسنا، صفحات A4 */
 function reportRows(el){const rows=[],T=n=>{if(!n)return '';const out=[],w=document.createTreeWalker(n,4);let t;while((t=w.nextNode()))out.push(t.nodeValue);return out.join(' ').replace(/\s+/g,' ').trim()};
