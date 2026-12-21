@@ -39,7 +39,7 @@ function home(){
  const val=P.reduce((s,p)=>s+stockVal(p),0),owe=C.reduce((s,c)=>s+(c.gone?0:Math.max(0,c.bal)),0);
  const mon=liveI().filter(x=>x.d.startsWith(monthKey())),lows=P.filter(low),dr=SH.find(x=>!x.saved&&x.lines.length);
  const intro=!P.length?emptyBox('أهلاً بغزالة بيوتي','ابدي باستيراد شيت الحاوية من الصين، والمخزن يتعبى لوحده.',`<button class="btn p full" style="margin-top:12px" data-go="import">${svg('import')}استيراد شيت</button>`):'';
- return [esc(S.biz),todayLong(),'',`${DEMO&&!PREVIEW?'<div class="banner">هاي نسخة تجربة ببيانات وهمية. ما توصل للشيت.</div>':''}${!CFG?`<div class="banner">التطبيق مو مربوط بالشيت. <a href="#connect">اربطه</a></div>`:''}${intro}
+ return [esc(S.biz),todayLong(),'',`${DEMO&&!PREVIEW?'<div class="banner">هاي نسخة تجربة ببيانات وهمية. ما توصل للشيت.</div>':''}${!CFG?`<div class="banner">التطبيق مو مربوط بالشيت. <a href="#connect">اربطه</a></div>`:''}${apkBar()}${intro}
  <div class="k2" style="${intro?'margin-top:10px':''}">
   <div class="card kpi hot"><span>قيمة البضاعة بالمخزن</span><b>${iqd(val)}</b><small>بالكلفة النهائية</small></div>
   <div class="card kpi"><span>ديون الزبائن</span><b>${iqd(owe)}</b><small>على ${nW(C.filter(c=>!c.gone&&c.bal>0).length,'c')}</small></div>
@@ -321,14 +321,15 @@ function adjust(){
   <p class="note" style="margin:0">${adj.dir<0?'النقص ينشال من الدفعة الأقدم أول.':'الزيادة تنضاف على أحدث دفعة بكلفتها.'}</p></div>`];
 }
 function rates(){
- const nOK=('Notification' in window)&&Notification.permission==='granted';
+ const nOK=nPerm()==='granted';
  return ['الإعدادات','','more',`<h2 style="margin-top:4px">الصرف والشحن والربح</h2><div class="card stack">
   <div class="k2"><label>كم يوان (RMB) بالدولار<input id="r-cny" type="number" inputmode="decimal" step="0.01" data-f="s.cny" value="${S.cny}"></label><label>كم دينار بالدولار<input id="r-iqd" type="number" inputmode="numeric" step="5" data-f="s.iqd" value="${S.iqd}"></label></div>
   <label>سعر المتر المكعب الواحد لحد بغداد (دولار)<input id="r-cbm" type="number" inputmode="decimal" data-f="s.cbmRate" value="${S.cbmRate}"></label>
   <p class="note" style="margin:0">هاي آخر أسعار. كل حاوية جديدة تبدي بيها وتگدر تغيرها، وكل حاوية تبقى على أسعارها. سعر الدينار يستعمل هم للفاتورة بالدولار.</p>
   <div class="k2"><label>نسبة الربح المقترحة (%)<input id="r-mk" type="number" inputmode="numeric" data-f="s.markup" value="${S.markup}"></label><label>الحد العام للتنبيه (كارتونة)<input id="r-low" type="number" inputmode="numeric" min="0" data-f="s.lowCtn" value="${S.lowCtn}"></label></div></div>
  <h2>الإشعارات</h2><div class="card stack"><p style="margin:0">${nOK?'الإشعارات مسموحة على هالموبايل. من مادة تنزل تحت حدها يطلع إشعار.':'من مادة تنزل تحت حدها يطلع إشعار على الموبايل. اضغط تشغيل ووافق.'}</p>
-  <div class="k2"><button class="btn ${nOK?'':'p'}" data-act="push">${svg('bell')}${nOK?'تحديث الإشعارات':'تشغيل الإشعارات'}</button><button class="btn" data-act="pushtest" ${nOK?'':'disabled'}>إشعار تجربة</button></div>${nOK&&/Android/i.test(navigator.userAgent)?'<p class="note" style="margin:8px 0 0">إذا الإشعار ما يوصل والتطبيق مسكّر: من إعدادات الموبايل، التطبيقات، Chrome، البطارية، اختار بلا قيود.</p>':''}</div>
+  <div class="k2"><button class="btn ${nOK?'':'p'}" data-act="push">${svg('bell')}${nOK?'تحديث الإشعارات':'تشغيل الإشعارات'}</button><button class="btn" data-act="pushtest" ${nOK?'':'disabled'}>إشعار تجربة</button></div>${nOK&&AND?'<p class="note" style="margin:8px 0 0">إذا الإشعار ما يوصل والتطبيق مسكّر: من إعدادات الموبايل، التطبيقات، غزالة بيوتي، البطارية، اختار بلا قيود.</p>':nOK&&/Android/i.test(navigator.userAgent)?'<p class="note" style="margin:8px 0 0">إذا الإشعار ما يوصل والتطبيق مسكّر: من إعدادات الموبايل، التطبيقات، Chrome، البطارية، اختار بلا قيود.</p>':''}</div>
+ ${apkCard()}
  <h2>أقسام المخزن</h2><div class="card stack">${S.secs.map((n,i)=>`<label>القسم ${i+1}<input id="sname${i}" data-f="sname.${i}" value="${esc(n)}"></label>`).join('')}</div>
  <h2>أسعار الشحن حسب اللون</h2><div class="card stack"><div class="list">${S.cats.map(c=>`<div class="it">${sw(c.f)}<div class="nm" style="flex:1;min-width:0"><input id="cn-${c.id}" data-f="catn.${c.id}" value="${esc(c.n)}" aria-label="اسم نوع الشحن، لون ${FAMN[c.f]}" style="min-height:40px"><small>${FAMN[c.f]}</small></div><input class="crin" id="sc-${c.id}" type="number" inputmode="decimal" min="0" data-f="scr.${c.id}" value="${S.cr[c.id]??''}" aria-label="سعر المتر المكعب لـ ${esc(c.n)}"></div>`).join('')}</div>
   <label>عمولة شركة الشحن (%)<input id="r-com" type="number" inputmode="decimal" step="0.1" min="0" data-f="scom.x" value="${S.com}"></label>
@@ -419,8 +420,10 @@ function sheetHtml(){
   return `<div class="sheet" data-act="close"><div role="dialog" aria-label="إرسال للزبون"><div class="grab"></div><b>فاتورة ${esc(W.x.n)} لـ ${esc(W.name)}</b>
   <div class="row sp" style="margin-top:8px"><span class="mut">رقم الزبون</span><b class="ltr">${waShow(W.ph)}</b></div>
   <div class="msg" dir="auto">${esc(waText(W.x))}</div>
-  ${W.img?`<button class="btn wa full" data-act="waimg">${svg('share')}إرسال صورة الفاتورة ويا الرسالة</button>`:`<button class="btn wa full" disabled>${W.err?esc(W.err):'دا أجهز صورة الفاتورة…'}</button>`}
-  <p class="note" style="margin:8px 0">تنفتح قائمة المشاركة: اختار واتساب وبعدين محادثة ${esc(W.name)}. الرسالة تروح ويا الصورة، وإذا ما طلعت الصق الرسالة لأنها تنسخ لوحدها.</p>
+  ${AND?(W.img?`<button class="btn wa full" data-act="waand">${svg('share')}إرسال بالواتساب</button>`:`<button class="btn wa full" disabled>${W.err?esc(W.err):'دا أجهز صورة الفاتورة…'}</button>`)
+   :W.img?`<button class="btn wa full" data-act="waimg">${svg('share')}إرسال صورة الفاتورة ويا الرسالة</button>`:`<button class="btn wa full" disabled>${W.err?esc(W.err):'دا أجهز صورة الفاتورة…'}</button>`}
+  ${AND?`<p class="note" style="margin:8px 0">تختار الواتساب، وتنفتح محادثة ${esc(W.name)} والصورة والرسالة جاهزة. بس اضغط إرسال. الرسالة هم تنسخ لوحدها إذا احتجت تلصقها.</p>${W.img?'<button class="btn full" style="margin-bottom:8px" data-act="waandpick">اختيار من قائمة المشاركة</button>':''}`
+   :`<p class="note" style="margin:8px 0">تنفتح قائمة المشاركة: اختار واتساب وبعدين محادثة ${esc(W.name)}. الرسالة تروح ويا الصورة، وإذا ما طلعت الصق الرسالة لأنها تنسخ لوحدها.</p>`}
   <div class="k2"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener" data-act="wadone">الرسالة بس</a><button class="btn" data-act="close" data-v="x">سد</button></div></div></div>`}
  if(sheet==='shipdel'){const sh=SH.find(x=>x.saved&&x.id===DELSH);if(!sh)return '';const n=sh.lines.reduce((s,l)=>s+qty(l),0);return `<div class="sheet" data-act="close"><div role="dialog" aria-label="حذف الحاوية"><div class="grab"></div><b>حذف الحاوية <span class="ltr">${esc(sh.id)}</span>؟</b>
   <p style="margin:8px 0">تنشال ${nW(sh.lines.length,'m')} و${f0(n)} قطعة من المخزن. ما تگدر ترجعها، بس تگدر تستورد الشيت مرة ثانية.</p>
@@ -440,18 +443,36 @@ function route(){const pv=view,pSub=$('phone').classList.contains('sub'),gb=goBa
  if(pv!==view){const nSub=$('phone').classList.contains('sub'),c=gb||(pSub&&!nSub)?'in-r':nSub?'in-l':'in-f';mn.classList.remove('in-f','in-l','in-r');void mn.offsetWidth;mn.classList.add(c);countUp(mn)}}
 
 /* ---------- الإشعارات ---------- */
-async function showLocal(title,o){const reg=await navigator.serviceWorker.ready;
+const nPerm=()=>AND?AND.notifyState():(('Notification' in window)?Notification.permission:'denied');
+async function showLocal(title,o){if(AND){AND.notify(title,o.body||'',o.tag||'',new URL((o.data&&o.data.link)||'./#stock',location.href).href);return}
+ const reg=await navigator.serviceWorker.ready;
  try{(await reg.getNotifications({tag:o.tag})).forEach(n=>n.close())}catch(e){}
  return reg.showNotification(title,Object.assign({icon:'icons/icon-192.png',badge:'icons/badge-96.png',lang:'ar',dir:'rtl'},o))}
 const devId=()=>{let d=lsGet('gz.dev','');if(!d){d=uid();lsSet('gz.dev',d)}return d};
 const lowMap=ks=>Object.fromEntries(ks.filter(prod).map(k=>[k,low(prod(k))]));
 async function notifyLow(before){
  try{const nl=Object.keys(before).filter(k=>!before[k]&&prod(k)&&low(prod(k)));
-  if(!nl.length||!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;
+  if(!nl.length||nPerm()!=='granted'||(!AND&&!navigator.serviceWorker))return;
   for(const k of nl){const p=prod(k);await showLocal('قربت تخلص: '+p.ar,{body:'باقي '+dz(p.stock)+'، والحد '+dz(minOf(p))+'.',tag:'low-'+k,data:{link:'./#stock'}})}}catch(e){}
 }
 const FB='https://www.gstatic.com/firebasejs/10.12.2/';
+/* الجسر يرجع الأجوبة هنا */
+const NATW={};
+window.gzNative=(k,v)=>{if(k==='file'){takeShared();return}const f=NATW[k];if(f){delete NATW[k];f(v)}};
+const natWait=(k,start,ms)=>new Promise(res=>{NATW[k]=res;start();setTimeout(()=>{if(NATW[k]){delete NATW[k];res('')}},ms||20000)});
+async function enablePushAnd(){
+ let st=AND.notifyState();
+ if(st!=='granted')st=await natWait('perm',()=>AND.askNotify(),60000);
+ draw();
+ if(st!=='granted'){toast('ما انسمح بالإشعارات. تگدر تسمحها من إعدادات التطبيق بالموبايل.');return}
+ if(!AND.pushReady()){toast('تشغلت. الإشعار يطلع وقت تنزل مادة تحت حدها.');return}
+ const tok=await natWait('fcm',()=>AND.fcmToken());
+ if(!tok){toast('الإشعارات المحلية شغالة، بس Firebase ما اشتغل.');return}
+ try{await api('token',{token:tok,ua:navigator.userAgent,dev:devId()});lsSet('gz.push',tok);toast('تشغلت الإشعارات على هالموبايل.')}
+ catch(e){toast('الإشعارات المحلية شغالة. ما گدرت أوصل للشيت هسه.')}
+}
 async function enablePush(){
+ if(AND)return enablePushAnd();
  if(!('Notification' in window)||!('serviceWorker' in navigator)){toast('هالمتصفح ما يدعم الإشعارات. فتح التطبيق من كروم.');return}
  const perm=await Notification.requestPermission();
  if(perm!=='granted'){toast('ما انسمح بالإشعارات. تگدر تسمحها من إعدادات التطبيق بالموبايل.');draw();return}
@@ -548,6 +569,10 @@ ph.addEventListener('click',async e=>{
  else if(a==='npsave')saveNewProd();
  else if(a==='waretry'){if(W)sendWa(W.x)}
  else if(a==='waimg'){if(!W||!W.img)return;const t=waText(W.x);try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}const r=await shareFile(W.img,W.x.n+'.jpg','image/jpeg',t);if(r==='shared'){sheet='';W=null;draw()}else if(r==='download')toast('نزلت صورة الفاتورة والرسالة انتسخت. دزهن من الواتساب.');else if(r==='tap')toast('اضغط مرة ثانية.')}
+ else if(a==='waand'||a==='waandpick'){if(!W||!W.img||!AND)return;try{AND.sendWa(bytesB64(W.img),W.x.n+'.jpg',W.ph,waText(W.x),a==='waand'?'auto':'sheet');setTimeout(()=>{sheet='';W=null;draw()},400)}catch(e){toast('ما گدرت أفتح الواتساب: '+(e.message||e))}}
+ else if(a==='apkup'){if(AND&&APK)AND.update(APK.url)}
+ else if(a==='apklater'){APK=null;sessionStorage.setItem('gz.apkSkip','1');draw()}
+ else if(a==='toapk'){toApk()}
  else if(a==='wadone'){setTimeout(()=>{sheet='';W=null;draw()},300)}
  else if(a==='sharepdf'){const x=I.find(v=>v.n===b.dataset.n);if(!x)return;try{const ready=PDFC[x.n];const bytes=ready||(PDFC[x.n]=await invoicePdf(x));const r=await shareFile(bytes,x.n+'.pdf','application/pdf');if(r==='tap'||(!ready&&r==='download')){FILE={bytes,name:x.n+'.pdf'};sheet='file';draw()}}catch(err){toast('ما گدرت أشارك الـPDF.')}}
  else if(a==='voidask'){selInv=b.dataset.n;sheet='void';draw()}
@@ -697,6 +722,8 @@ async function importPdf(file){
 }
 /* ملف مشارك من الواتساب للتطبيق */
 async function takeShared(){
+ if(AND){try{if(!AND.hasFile())return;const name=AND.fileName()||'file';const r=await fetch('https://ghazala.native/shared',{cache:'no-store'});if(!r.ok)return;const blob=await r.blob();const f=new File([blob],name,{type:blob.type});
+  if(view!=='import')go('import');if(/\.pdf$/i.test(name)||blob.type==='application/pdf')await importPdf(f);else await importFile(f)}catch(e){toast('ما گدرت أفتح الملف المشارك.')}return}
  if(!/[?&]shared=1/.test(location.search)||!('caches' in window))return;
  history.replaceState(null,'',location.pathname+'#import');
  try{const c=await caches.open('gz-share');const r=await c.match('shared-file');if(!r)return;await c.delete('shared-file');
@@ -704,6 +731,29 @@ async function takeShared(){
   if(/\.pdf$/i.test(name)||blob.type==='application/pdf')await importPdf(f);else await importFile(f);}catch(e){toast('ما گدرت أفتح الملف المشارك.')}
 }
 
+/* ---------- تطبيق الأندرويد ---------- */
+let APK=null;
+let APKW=null;
+async function checkApk(){
+ if(!AND&&!/Android/i.test(navigator.userAgent))return;
+ if(AND&&sessionStorage.getItem('gz.apkSkip'))return;
+ try{const r=await fetch('android.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+  if(!AND){if(j&&j.code){APKW=j;if(view==='rates')draw()}return}
+  if(j&&+j.code>AND.version()&&/^https:\/\/github\.com\/Zeus1M1\/ghazala\/releases\//.test(j.url)){APK=j;draw()}}catch(e){}
+}
+function apkBar(){return APK?`<div class="banner" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:160px">أكو نسخة جديدة من التطبيق. نزّلها ونصّبها فوك القديمة، والبيانات تبقى.</span><button class="btn sm p" data-act="apkup">تنزيل</button><button class="btn sm" data-act="apklater">بعدين</button></div>`:''}
+/* من تطبيق كروم القديم: ينقل الربط لتطبيق الأندرويد */
+const APK_PAGE='https://github.com/Zeus1M1/ghazala/releases/latest/download/ghazala.apk';
+function apkCard(){
+ if(AND)return `<h2>تطبيق الأندرويد</h2><div class="card stack"><p style="margin:0">النسخة ${AND.version()}. التحديثات العادية توصل لوحدها، وإذا طلعت نسخة جديدة للتطبيق نفسه تطلعلك رسالة بالرئيسية.</p></div>`;
+ if(!APKW||!CFG||DEMO||PREVIEW)return '';
+ return `<h2>تطبيق الأندرويد</h2><div class="card stack"><p style="margin:0">بتطبيق الأندرويد الفاتورة تنفتح بمحادثة الزبون بالواتساب والصورة والرسالة جاهزة. نصّبه أول، بعدين اضغط هنا حتى ينتقل الربط.</p>
+  <div class="k2"><a class="btn" href="${APK_PAGE}">تنزيل التطبيق</a><button class="btn p" data-act="toapk">نقل الربط للتطبيق</button></div></div>`}
+async function toApk(){
+ if(OUT.length){await flush();if(OUT.length){toast('باقي تغييرات ما وصلت للشيت. شغل الإنترنت وجرب.');return}}
+ const c=btoa(unescape(encodeURIComponent(JSON.stringify({api:CFG.api,key:CFG.key})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ location.href='intent://connect?c='+c+'#Intent;scheme=ghazala;package=com.ghazala.beauty;end';
+}
 function splashOut(){const sp=$('splash');if(!sp)return;const hd=$('hd'),h1=hd.querySelector('h1'),sl=sp.querySelector('.sl'),bt=sp.querySelector('b');
  sp.style.setProperty('--hh',hd.offsetHeight+'px');
  if(h1&&bt){const a=bt.getBoundingClientRect(),c=h1.getBoundingClientRect(),s=Math.min(1,21/28);sl.style.transform=`translate(${(c.right-a.right)}px,${(c.top+12-(a.top+a.height/2))}px) scale(${s})`}
@@ -750,6 +800,7 @@ async function start(){
  route();setTimeout(splashOut,PREVIEW?900:450);if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
  if(CFG){const ok=await loadRemote();if(ok&&loadedOnce){try{const nf=splitMerged();if(nf)toast('صلّحت مواد كانت منجمعة بمادة وحدة لأن اسمها الصيني نفسه. صارت '+nW(nf,'m')+' منفصلة.')}catch(e){}try{const n2=splitLines();if(n2)toast('فصلت أسطر كانت منجمعة بمادة وحدة. هسه كل سطر بالشيت مادة لوحده.')}catch(e){}}if(PV_WAIT){PV_WAIT=false;$('main').classList.add('in-f');countUp($('main'))}const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
  takeShared();
+ checkApk();
  addEventListener('online',()=>flush());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&UNDO)UNDO.fin();if(document.visibilityState==='visible'&&CFG){if(OUT.length)flush();else loadRemote().then(ok=>{if(ok&&!$('sheet').innerHTML&&!/^(invoice|preview|import|item|adjust|rates|customers)$/.test(view))draw()})}});
 }

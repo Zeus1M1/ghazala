@@ -1,5 +1,7 @@
 /* غزالة بيوتي: قراءة الإكسل وصوره وملف الشحن، وعمل الفاتورة PDF ومشاركتها. */
 'use strict';
+/* تطبيق الأندرويد (APK) يحط هذا الجسر. بالآيفون وكروم ما موجود */
+const AND=(typeof window!=='undefined'&&window.GhazalaAndroid)||null;
 const num=v=>typeof v==='number'?v:(parseFloat(String(v??'').replace(/,/g,''))||0);
 const ln=(cn,no,ctn,pc,p,cbm,kg)=>({cn,no,ctn,pc,p,cbm,kg,to:'',ar:'',sec:0});
 const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`)&&loadScript.done[src])return res();const t=document.createElement('script');t.src=src;t.onload=()=>{loadScript.done[src]=1;res()};t.onerror=()=>rej(new Error('load '+src));document.head.appendChild(t)});
@@ -267,6 +269,7 @@ async function reportPdf(el,title,sub){
 
 /* مشاركة ملف بقائمة المشاركة مال الأندرويد، أو تنزيله */
 async function shareFile(bytes,name,mime,text){
+ if(AND){try{AND.shareFile(bytesB64(bytes),name,mime,text||'');return 'shared'}catch(e){}}
  const file=new File([bytes],name,{type:mime});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name,text:text||''});return 'shared'}catch(e){if(e&&e.name==='AbortError')return 'cancel';if(e&&e.name==='NotAllowedError')return 'tap'}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return 'download';
