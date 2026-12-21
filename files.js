@@ -205,7 +205,8 @@ async function invoiceCanvas(x){
  const rows=x.lines.map(l=>{const p=prod(l.k)||{ar:l.k,en:''};const nm=ar?p.ar:(p.en||p.ar);const L=wrap(nm,'500 24px '+F,colsW[0]-16);return {l,L,h:Math.max(L.length*32,64)+20}});
  const tot=[[T.sub,money(sub,cu,en)]];if(+x.disc)tot.push([T.disc,money(x.disc,cu,en)]);if(x.dl&&dlv)tot.push([T.dl+'  ('+x.dl.ctn+' '+T.ctn+' × '+bare(x.dl.rate)+')',money(dlv,cu,en)]);
  tot.push([T.net,money(net,cu,en),1],[T.paid,money(paid,cu,en)],[T.rest,money(rest,cu,en)],[T.prev,money(prev,cu,en)],[T.all,money(Math.abs(all),cu,en)+(all<0?' '+T.cr:''),1]);
- const H=230+60+rows.reduce((s,r)=>s+r.h,0)+30+tot.length*44+80;
+ const info=!!(c.area||c.ph),xtra=info?40:0;
+ const H=xtra+230+60+rows.reduce((s,r)=>s+r.h,0)+30+tot.length*44+80;
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction=ar?'rtl':'ltr';g.textBaseline='alphabetic';
  const txt=(t,xx,y,font,color,align)=>{g.font=font+' '+F;g.fillStyle=color||'#22161b';g.textAlign=align;g.fillText(String(t),xx,y)};
@@ -215,7 +216,9 @@ async function invoiceCanvas(x){
  txt(T.t+' '+x.n,E0,80,'700 30px','#22161b',eA);txt(T.d+': '+x.d,E0,124,'400 24px','#7c5f6a',eA);
  g.fillStyle='#8e1c3f';g.fillRect(PADX,150,W-2*PADX,4);
  txt(T.to+': '+(ar?c.ar:(c.en||c.ar)),S0,204,'600 28px','#22161b',sA);
- let y=262;
+ if(c.area)txt((ar?'العنوان: ':'Address: ')+c.area,S0,244,'400 22px','#7c5f6a',sA);
+ if(c.ph){const lb=ar?'الهاتف: ':'Phone: ';if(c.area){g.direction='ltr';txt(ar?c.ph+' :'+lb.replace(': ',''):lb+c.ph,E0,244,'400 22px','#7c5f6a',eA);g.direction=ar?'rtl':'ltr'}else txt(lb+'\u2066'+c.ph+'\u2069',S0,244,'400 22px','#7c5f6a',sA)}
+ let y=262+xtra;
  [T.it,T.q,T.p,T.a].forEach((h,i)=>txt(h,cx(i,i?'e':'s'),y,'600 22px','#7c5f6a',i?eA:sA));
  y+=18;g.fillStyle='#f0dbe2';g.fillRect(PADX,y,W-2*PADX,2);
  rows.forEach(r=>{let yy=y+44;r.L.forEach(t=>{txt(t,cx(0,'s'),yy,'500 24px','#22161b',sA);yy+=32});

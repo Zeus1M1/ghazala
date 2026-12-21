@@ -128,7 +128,7 @@ function invHtml(x){
  const bare=n=>money(n,cu,en).replace(/ (د\.ع|IQD)$/,'');
  return `<div class="inv" dir="${ar?'rtl':'ltr'}" lang="${ar?'ar':'en'}">
   <div class="hd"><div><h3>${esc(ar?S.biz:S.bizEn)}</h3>${S.phone?`<div class="ltr">${esc(S.phone)}</div>`:''}</div><div style="text-align:end"><b>${T.t} <span class="ltr">${esc(x.n)}</span></b><div>${T.d}: ${x.d}</div></div></div>
-  <div style="margin-bottom:8px">${T.to}: <b>${esc(ar?c.ar:(c.en||c.ar))}</b></div>
+  <div style="margin-bottom:8px">${T.to}: <b>${esc(ar?c.ar:(c.en||c.ar))}</b>${c.area||c.ph?`<div style="color:#7c5f6a;font-size:13px;margin-top:2px">${c.area?`${ar?'العنوان':'Address'}: ${esc(c.area)}`:''}${c.area&&c.ph?' · ':''}${c.ph?`${ar?'الهاتف':'Phone'}: <span class="ltr">${esc(c.ph)}</span>`:''}</div>`:''}</div>
   <table><thead><tr><th>${T.it}</th><th class="n">${T.q}</th><th class="n">${T.p}</th><th class="n">${T.a}</th></tr></thead><tbody>
   ${x.lines.map(l=>{const p=prod(l.k)||{ar:l.k};return `<tr><td>${esc(ar?p.ar:(p.en||p.ar))}</td><td class="n">${f0(l.q)} ${ar?'قطعة':'pcs'}<small>${dz(l.q,en)}</small></td><td class="n">${bare(l.pr*12)}</td><td class="n">${bare(l.q*l.pr)}</td></tr>`}).join('')}
   </tbody></table>
@@ -159,7 +159,7 @@ function customers(){
   if(ec===i)return `<div class="card stack" style="border-color:var(--rouge)"><b>تعديل الزبون</b>
   <label>اسم الزبون أو المحل<input id="ce-name" value="${esc(c.ar)}" autocomplete="off"></label>
   <label>الاسم بالإنكليزي (اختياري)<input id="ce-en" dir="ltr" value="${esc(c.en&&c.en!==c.ar?c.en:'')}" autocomplete="off"></label>
-  <div class="k2"><label>المنطقة<input id="ce-area" value="${esc(c.area)}" autocomplete="off"></label><label>رقم الهاتف<input id="ce-ph" type="tel" dir="ltr" inputmode="tel" value="${esc(c.ph)}" autocomplete="off"></label></div>
+  <div class="k2"><label>العنوان<input id="ce-area" value="${esc(c.area)}" placeholder="المنطقة وأقرب نقطة دالة" autocomplete="off"></label><label>رقم الهاتف<input id="ce-ph" type="tel" dir="ltr" inputmode="tel" value="${esc(c.ph)}" autocomplete="off"></label></div>
   <label>التوصيل<select id="ce-z"><option value="b"${c.z==='p'?'':' selected'}>بغداد</option><option value="p"${c.z==='p'?' selected':''}>محافظة</option></select></label>
   <p class="note" style="margin:0">الدين ما يتعدل من هنا، يتغير بالفواتير والدفعات.</p>
   <div class="k2"><button class="btn" data-act="ce-cancel">إلغاء</button><button class="btn p" data-act="ce-save" data-i="${i}">حفظ التعديل</button></div>
@@ -171,7 +171,7 @@ function customers(){
   ${payc===i||dc===i?'':`<div class="acts"><button class="btn" data-act="payopen" data-i="${i}">${svg('pay')}دفعة</button><button class="btn" data-act="newinv" data-i="${i}">${svg('doc')}فاتورة</button><button class="btn" data-act="cedit" data-i="${i}">تعديل</button></div>`}</div>`};
  return ['الزبائن',`${nW(all.length,'c')} · الديون ${f0(C.reduce((s,c)=>s+(c.gone?0:Math.max(0,c.bal)),0))} د.ع`,'',`${addc?`<div class="card stack" style="margin-bottom:10px;border-color:var(--rouge)"><b>زبون جديد</b>
   <label>اسم الزبون أو المحل<input id="nc-name" autocomplete="off"></label>
-  <div class="k2"><label>المنطقة<input id="nc-area" autocomplete="off"></label><label>رقم الهاتف<input id="nc-ph" type="tel" dir="ltr" inputmode="tel" autocomplete="off"></label></div>
+  <div class="k2"><label>العنوان<input id="nc-area" placeholder="المنطقة وأقرب نقطة دالة" autocomplete="off"></label><label>رقم الهاتف<input id="nc-ph" type="tel" dir="ltr" inputmode="tel" autocomplete="off"></label></div>
   <p class="note" style="margin:0">اكتب الرقم مثل 0770 123 4567. التطبيق يحوله لرقم واتساب لوحده.</p>
   <label>التوصيل<select id="nc-z"><option value="b" selected>بغداد</option><option value="p">محافظة</option></select></label>
   <label>دين سابق عليه (دينار)<input id="nc-bal" type="number" inputmode="numeric" step="5000" value="0"></label>
