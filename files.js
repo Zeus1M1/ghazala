@@ -209,7 +209,9 @@ async function invoiceCanvas(x){
  await Promise.all(x.lines.map(l=>PH[l.k]&&!IMGS[l.k]?new Promise(res=>{const im=new Image();im.onload=()=>{IMGS[l.k]=im;res()};im.onerror=()=>res();im.src=PH[l.k];setTimeout(res,3000)}):null));
  const rows=x.lines.map(l=>{const p=prod(l.k)||{ar:l.k,en:''};const nm=ar?p.ar:(p.en||p.ar);const L=wrap(nm,'500 24px '+F,colsW[0]-16-NUMW-PICW-12);return {l,L,h:Math.max(L.length*32+12,PICW)+24}});
  const tot=[[T.sub,money(sub,cu,en)]];if(+x.disc)tot.push([T.disc,money(x.disc,cu,en)]);if(x.dl&&dlv)tot.push([T.dl+'  ('+x.dl.ctn+' '+T.ctn+' × '+bare(x.dl.rate)+')',money(dlv,cu,en)]);
- tot.push([T.net,money(net,cu,en),1],[T.paid,money(paid,cu,en)],[T.rest,money(rest,cu,en)],[T.prev,money(prev,cu,en)],[T.all,money(Math.abs(all),cu,en)+(all<0?' '+T.cr:''),1]);
+ /* نقد: بس مبلغ الطلب. دين: الواصل والباقي والحساب */
+ if(invCash(x)){if(tot.length===1)tot.length=0;tot.push([tot.length?(ar?'المجموع الكلي':'Total'):(ar?'المجموع':'Total'),money(net,cu,en),1])}
+ else tot.push([T.net,money(net,cu,en),1],[T.paid,money(paid,cu,en)],[T.rest,money(rest,cu,en)],[T.prev,money(prev,cu,en)],[T.all,money(Math.abs(all),cu,en)+(all<0?' '+T.cr:''),1]);
  const info=!!(c.area||c.ph),xtra=info?40:0;
  /* كليشة آخر الفاتورة: التنبيه بمربع، وبعده الشكر */
  const FT=invFoot(ar),FW=W-2*PADX-48,noteL=wrap(FT.note,'400 21px '+F,FW),thxL=wrap(FT.thx,'500 22px '+F,FW);
@@ -244,6 +246,8 @@ async function invoiceCanvas(x){
  y+=48;thxL.forEach(t=>{txt(t,W/2,y,'500 22px','#8e1c3f','center');y+=34});
  return cv;
 }
+/* فاتورة نقد: انواصل مبلغها كله */
+const invCash=x=>(+x.paid||0)>=(+x.tot||0)-0.5;
 function invFoot(ar){return ar?{note:'تنبيه: نرجو فحص البضاعة والتأكد من مطابقتها للطلب بحضور المندوب حصراً، لضمان حقكم. حق الاسترجاع يسقط بمجرد مغادرة المندوب، والسهو والخطأ مرجوع للطرفين.',thx:'شكراً لثقتكم واختياركم '+S.biz+'، نتشرف بخدمتكم دائماً، ونتمنى لكم رزقاً مباركاً وتجارة موفقة إن شاء الله.'}
  :{note:'Please check the goods against your order in the presence of our delivery agent only. Returns are not accepted once the agent has left. Errors and omissions excepted on both sides.',thx:'Thank you for trusting '+(S.bizEn||S.biz)+'. It is always our pleasure to serve you, and we wish you blessed and successful business.'}}
 async function invoicePdf(x){const cv=await invoiceCanvas(x);return canvasPdf(cv)}
