@@ -739,11 +739,11 @@ async function checkApk(){
  if(AND&&sessionStorage.getItem('gz.apkSkip'))return;
  try{const r=await fetch('android.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   if(!AND){if(j&&j.code){APKW=j;if(view==='rates')draw()}return}
-  if(j&&+j.code>AND.version()&&/^https:\/\/github\.com\/Zeus1M1\/ghazala\/releases\//.test(j.url)){APK=j;draw()}}catch(e){}
+  if(j&&+j.code>AND.version()&&/^https:\/\/(zeus1m1\.github\.io\/ghazala\/app\/|github\.com\/Zeus1M1\/ghazala\/releases\/)/.test(j.url)){APK=j;draw()}}catch(e){}
 }
 function apkBar(){return APK?`<div class="banner" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:160px">أكو نسخة جديدة من التطبيق. نزّلها ونصّبها فوك القديمة، والبيانات تبقى.</span><button class="btn sm p" data-act="apkup">تنزيل</button><button class="btn sm" data-act="apklater">بعدين</button></div>`:''}
 /* من تطبيق كروم القديم: ينقل الربط لتطبيق الأندرويد */
-const APK_PAGE='https://github.com/Zeus1M1/ghazala/releases/latest/download/ghazala.apk';
+const APK_PAGE='https://zeus1m1.github.io/ghazala/app/ghazala.apk';
 function apkCard(){
  if(AND)return `<h2>تطبيق الأندرويد</h2><div class="card stack"><p style="margin:0">النسخة ${AND.version()}. التحديثات العادية توصل لوحدها، وإذا طلعت نسخة جديدة للتطبيق نفسه تطلعلك رسالة بالرئيسية.</p></div>`;
  if(!APKW||!CFG||DEMO||PREVIEW)return '';

@@ -451,7 +451,7 @@ public class MainActivity extends Activity {
     BroadcastReceiver dlDone;
 
     void update(String url) {
-        if (!url.startsWith("https://github.com/Zeus1M1/ghazala/releases/")) return;
+        if (!url.startsWith(HOME + "app/") && !url.startsWith("https://github.com/Zeus1M1/ghazala/releases/")) return;
         if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
             toast("اسمح لغزالة بيوتي تنصّب التحديثات، وارجع اضغط تنزيل مرة ثانية.");
             try {
