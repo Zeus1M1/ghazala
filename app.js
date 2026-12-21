@@ -277,9 +277,33 @@ function imp(){
 }
 
 function products(){
- if(!P.length)return ['المواد والأسعار','','more',emptyBox('ماكو مواد بعد','المواد تنضاف من استيراد شيت الحاوية.')];
- return ['المواد والأسعار',`نسبة الربح المقترحة ${S.markup}%`,'more',`<div class="list">${P.map(p=>{const t=cost(p.k).t,s=sellOf(p);return itemRow(p,`<b class="num">${f0(s*12)}</b><small class="mut">الكلفة ${f0(t*12)} · ${s?Math.round((s-t)/s*100):0}%</small>`,'item')}).join('')}</div><p class="note" style="margin:10px 2px">الأسعار بالدينار للدرزن (12 قطعة). اضغط على المادة حتى تغير اسمها وسعرها.</p>`];
+ if(!P.length)return ['المواد والأسعار','','more',emptyBox('ماكو مواد بعد','المواد تنضاف من استيراد شيت الحاوية، أو بإيدك.')+'<button class="btn p full" style="margin-top:12px" data-go="newprod">+ مادة جديدة بدون شيت</button>'];
+ return ['المواد والأسعار',`نسبة الربح المقترحة ${S.markup}%`,'more',`<button class="btn full" style="margin-bottom:12px" data-go="newprod">+ مادة جديدة بدون شيت</button><div class="list">${P.map(p=>{const t=cost(p.k).t,s=sellOf(p);return itemRow(p,`<b class="num">${f0(s*12)}</b><small class="mut">الكلفة ${f0(t*12)} · ${s?Math.round((s-t)/s*100):0}%</small>`,'item')}).join('')}</div><p class="note" style="margin:10px 2px">الأسعار بالدينار للدرزن (12 قطعة). اضغط على المادة حتى تغير اسمها وسعرها.</p>`];
 }
+let NP={},NPI=null;
+function newprod(){
+ const v=k=>esc(NP[k]??'');
+ return ['مادة جديدة','بدون شيت','products',`<div class="card stack">
+  <div class="row" style="gap:14px">${NPI?`<img class="pic" src="${esc(NPI.t)}" alt="" style="width:72px;height:72px">`:'<span class="pic" style="width:72px;height:72px"></span>'}<label class="btn sm" style="color:var(--ink)">${NPI?'تغيير الصورة':'إضافة صورة'}<input type="file" id="npimg" accept="image/*" style="display:none"></label></div>
+  <label>الاسم بالعربي<input id="np-ar" value="${v('ar')}" placeholder="مثلاً: حمره مات سائلة" autocomplete="off"></label>
+  <div class="k2"><label>القسم<select id="np-sec">${S.secs.map((n,i)=>`<option value="${i}"${(+NP.sec||0)===i?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>قطع بالكارتونة<input id="np-pc" type="number" inputmode="numeric" min="1" value="${v('pc')}" placeholder="مثلاً 144"></label></div>
+  <div class="k2"><label>العدد (قطعة)<input id="np-q" type="number" inputmode="numeric" min="0" value="${v('q')}" placeholder="0"></label><label>كلفة القطعة (دينار)<input id="np-cost" type="number" inputmode="numeric" min="0" value="${v('cost')}" placeholder="0"></label></div>
+  <label>سعر الدرزن للبيع (اختياري)<input id="np-sell" type="number" inputmode="numeric" step="250" min="0" value="${v('sell')}" placeholder="إذا تتركه فارغ ينحسب على ربح ${S.markup}%"></label>
+  <p class="note" style="margin:0">العدد كله بالقطع. الكلفة اللي تكتبها هي كلفة القطعة الوحدة ويا الشحن.</p></div>
+ <div class="dock"><button class="btn p full" data-act="npsave">حفظ المادة</button></div>`];
+}
+const npRead=()=>{['ar','sec','pc','q','cost','sell'].forEach(k=>{const el=$('np-'+k);if(el)NP[k]=el.value})};
+function saveNewProd(){
+ npRead();const ar=String(NP.ar||'').trim(),pc=Math.round(+NP.pc||0),q=Math.round(+NP.q||0),c=+NP.cost||0;
+ if(!ar){toast('اكتب اسم المادة.');$('np-ar').focus();return}
+ if(P.some(p=>normK(p.ar)===normK(ar))&&!NP.dupOk){NP.dupOk=1;toast('اكو مادة بنفس الاسم. اضغط حفظ مرة ثانية إذا هاي مادة ثانية.');return}
+ if(pc<1){toast('اكتب كم قطعة بالكارتونة.');$('np-pc').focus();return}
+ if(q<0){toast('العدد ما يصير بالسالب.');return}
+ const k='يدوي | '+uid(),p={k,ar,en:'',pc,stock:q,sec:+NP.sec||0,alias:[],b:[{id:'بدون شيت',d:today(),q,cost:{g:c,s:0,t:c}}]};
+ if(NP.sell!==''&&NP.sell!=null&&+NP.sell>0)p.sellDz=+NP.sell;
+ P.push(p);const mv={id:uid(),d:today(),k,q,why:'انضافت مادة بدون شيت: '+ar};M.unshift(mv);
+ let ph=null;if(NPI){PH[k]=NPI.t;if(NPI.b)BIG[k]=NPI.b;savePhotos();ph=op.PH({[k]:NPI.b?{t:NPI.t,b:NPI.b}:NPI.t})}
+ commit([op.P(k),op.M(mv),ph]);NP={};NPI=null;sel=k;from='products';go('item');toast('انضافت '+ar+'.');okFx('انضافت المادة')}
 function histV(){
  return ['الفواتير السابقة',nW(liveI().length,'i'),'more',I.length?`<div class="list">${I.map(invRow).join('')}</div>`:emptyBox('ماكو فواتير بعد','الفواتير اللي تحفظها تطلع هنا.')];
 }
@@ -371,7 +395,7 @@ function reports(){
  return ['التقارير',esc(S.biz),'more',h];
 }
 
-const R={stmt,connect,home,stock,item,invoice,preview,invview,customers,more,import:imp,products,history:histV,adjust,rates,reports};
+const R={newprod,stmt,connect,home,stock,item,invoice,preview,invview,customers,more,import:imp,products,history:histV,adjust,rates,reports};
 const TAB={stmt:'customers',reports:'more',item:'stock',preview:'invoice',invview:'more',import:'more',products:'more',history:'more',rates:'more',adjust:'more',connect:'more'};
 
 function draw(){
@@ -521,6 +545,7 @@ ph.addEventListener('click',async e=>{
   adj.q='';toast('انحفظ. صار الموجود '+f0(p.stock)+' قطعة.');draw()}
  else if(a==='saveinv')saveInv(b.dataset.v==='wa');
  else if(a==='sendwa'){const x=I.find(v=>v.n===b.dataset.n);if(x)sendWa(x)}
+ else if(a==='npsave')saveNewProd();
  else if(a==='waretry'){if(W)sendWa(W.x)}
  else if(a==='waimg'){if(!W||!W.img)return;const t=waText(W.x);try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}const r=await shareFile(W.img,W.x.n+'.jpg','image/jpeg',t);if(r==='shared'){sheet='';W=null;draw()}else if(r==='download')toast('نزلت صورة الفاتورة والرسالة انتسخت. دزهن من الواتساب.');else if(r==='tap')toast('اضغط مرة ثانية.')}
  else if(a==='wadone'){setTimeout(()=>{sheet='';W=null;draw()},300)}
@@ -610,6 +635,7 @@ ph.addEventListener('change',async e=>{
  const t=e.target;
  if(t.id==='xfile'){const f=t.files&&t.files[0];t.value='';if(f)importFile(f);return}
  if(t.id==='pfile'){const f=t.files&&t.files[0];t.value='';if(f)importPdf(f);return}
+ if(t.id==='npimg'){const f=t.files&&t.files[0];t.value='';if(!f)return;npRead();try{const u=await thumb(f,240),bg=await bigPic(f);NPI={t:u,b:bg||''};draw()}catch(err){toast('ما گدرت أقرا الصورة.')}return}
  if(t.id==='pimg'){const f=t.files&&t.files[0];t.value='';if(!f)return;try{const u=await thumb(f,240),bg=await bigPic(f);PH[sel]=u;if(bg)BIG[sel]=bg;savePhotos();commit([op.PH({[sel]:bg?{t:u,b:bg}:u})]);draw();toast('انحفظت الصورة.')}catch(err){toast('ما گدرت أقرا الصورة.')}return}
  const f=t.dataset.f;if(!f)return;
  const j=f.indexOf('.'),k=f.slice(0,j),rest=f.slice(j+1);const v=t.value;
@@ -652,6 +678,10 @@ async function importFile(file){
  ensureDraft();if(DR().saved){SH.push(newDraft());ci=SH.length-1}
  busy='جاري قراءة الشيت والصور…';step=1;draw();
  try{const d=await readXlsx(file);const sh=DR();
+  const old=SH.find(x=>x.saved&&(d.id?normK(d.id)===normK(x.id):x.file===d.file)&&x.lines.length===d.lines.length&&x.lines.every((l,j)=>normK(l.cn)===normK(d.lines[j].cn)&&+l.pc===+d.lines[j].pc&&+l.ctn===+d.lines[j].ctn));
+  if(old){const o={};old.lines.forEach((l,j)=>{const k=l.to,n=d.lines[j];if(!k||!prod(k)||PH[k]||!n.img)return;PH[k]=n.img;if(n.big)BIG[k]=n.big;o[k]=n.big?{t:n.img,b:n.big}:n.img});
+   const n=Object.keys(o).length;if(n){savePhotos();commit([op.PH(o)])}
+   busy='';draw();toast(n?'هالحاوية '+old.id+' محفوظة قبل. رجعت منها صور '+nW(n,'m')+' ما جان بيها صورة.':'هالحاوية '+old.id+' محفوظة قبل، وكل موادها بيها صور.');return}
   Object.assign(sh,d,{saved:false,mode:'cat',cr:{...S.cr},com:S.com,co:{},cny:S.cny,iqd:S.iqd,pdf:null});sh.costs=[{n:'سعر المتر المكعب لحد بغداد',a:S.cbmRate,cur:'USD',per:'cbm'}];
   sh.lines.forEach(l=>{const G=prevOf(l.cn),nm=[...new Set(G.map(p=>normK(p.ar)))];if(G.length){l.sec=G[G.length-1].sec;if(!String(l.ar||'').trim()&&nm.length===1)l.ar=G[G.length-1].ar}});
   busy='';draw();toast('انقرا الشيت: '+sh.lines.length+' مواد'+(sh.lines.some(l=>l.img)?' ويا صورهن.':'.'))}
