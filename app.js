@@ -284,7 +284,7 @@ let NP={},NPI=null;
 function newprod(){
  const v=k=>esc(NP[k]??'');
  return ['مادة جديدة','بدون شيت','products',`<div class="card stack">
-  <div class="row" style="gap:14px">${NPI?`<img class="pic" src="${esc(NPI.t)}" alt="" style="width:72px;height:72px">`:'<span class="pic" style="width:72px;height:72px"></span>'}<label class="btn sm" style="color:var(--ink)">${NPI?'تغيير الصورة':'إضافة صورة'}<input type="file" id="npimg" accept="image/*" style="display:none"></label></div>
+  <div class="row" style="gap:14px">${NPI?`<img class="pic" src="${esc(NPI.t)}" alt="" style="width:72px;height:72px">`:'<span class="pic" style="display:block;width:72px;height:72px;border-radius:14px;background:var(--soft)"></span>'}<label class="btn sm" style="color:var(--ink)">${NPI?'تغيير الصورة':'إضافة صورة'}<input type="file" id="npimg" accept="image/*" style="display:none"></label></div>
   <label>الاسم بالعربي<input id="np-ar" value="${v('ar')}" placeholder="مثلاً: حمره مات سائلة" autocomplete="off"></label>
   <div class="k2"><label>القسم<select id="np-sec">${S.secs.map((n,i)=>`<option value="${i}"${(+NP.sec||0)===i?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label>قطع بالكارتونة<input id="np-pc" type="number" inputmode="numeric" min="1" value="${v('pc')}" placeholder="مثلاً 144"></label></div>
   <div class="k2"><label>العدد (قطعة)<input id="np-q" type="number" inputmode="numeric" min="0" value="${v('q')}" placeholder="0"></label><label>كلفة القطعة (دينار)<input id="np-cost" type="number" inputmode="numeric" min="0" value="${v('cost')}" placeholder="0"></label></div>
