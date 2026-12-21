@@ -219,6 +219,7 @@ function more(){
 }
 
 function imp(){
+ const _d=DR();if(_d)markDup(_d);
  ensureDraft();
  const sh=DR(),r=calc(sh),N=5;
  const dots=`<div class="steps" style="grid-template-columns:repeat(${N},1fr)">${[1,2,3,4,5].map(n=>`<i class="${n<=step?'on':''}"></i>`).join('')}</div>`;
@@ -236,7 +237,7 @@ function imp(){
   ${busy?`<p class="note" style="margin:10px 2px">${esc(busy)}</p>`:''}
   ${sh.lines.length?'<div class="dock"><div class="k2"><button class="btn" data-act="dropdraft">إلغاء الشيت</button><button class="btn p" data-act="step" data-v="2">التالي</button></div></div>':savedList}`;
  else if(step===2){const map=[['品名','اسم المادة بالصيني، بيه نربط المادة'],['件数','عدد الكراتين'],['装箱数','قطع بالكارتونة'],['总数量','مجموع القطع'],['单价','سعر القطعة باليوان (RMB)'],['总金额','للتأكد من الحساب'],['CBM','حجم الكارتونة'],['T.CBM','للتأكد'],['图片','صورة المادة']];
-  h=`${dots}<p class="step">الخطوة 2 من ${N} · المواد</p><div class="list">${sh.lines.map(l=>{const p=known(l.cn);return `<div class="it">${l.img?`<button class="zbtn" data-act="zoomline" data-i="${sh.lines.indexOf(l)}" aria-label="تكبير الصورة"><img class="pic" src="${esc(l.img)}" alt=""></button>`:pic(l.cn)}<div class="nm" style="flex:1"><b>${esc(p?p.ar:l.cn)}</b><small>${p?zh(l.cn)+' · ':''}${nW(l.ctn,'k')} × ${f0(l.pc)} = ${f0(qty(l))} قطعة</small></div><span class="rt">${p?'<span class="tag ok">موجودة</span>':'<span class="tag">جديدة</span>'}</span></div>`}).join('')}</div>
+  h=`${dots}<p class="step">الخطوة 2 من ${N} · المواد</p><div class="list">${sh.lines.map(l=>{const p=ambig(l)?prod(dupKey(l)):known(l.cn);return `<div class="it">${l.img?`<button class="zbtn" data-act="zoomline" data-i="${sh.lines.indexOf(l)}" aria-label="تكبير الصورة"><img class="pic" src="${esc(l.img)}" alt=""></button>`:pic(l.cn)}<div class="nm" style="flex:1"><b>${esc(p?p.ar:l.cn)}</b><small>${p?zh(l.cn)+' · ':''}${nW(l.ctn,'k')} × ${f0(l.pc)} = ${f0(qty(l))} قطعة</small></div><span class="rt">${p?'<span class="tag ok">موجودة</span>':'<span class="tag">جديدة</span>'}</span></div>`}).join('')}</div>
   ${nav(1,3)}`}
  else if(step===3){const c=checks(sh,ci);
   h=`${dots}<p class="step">الخطوة 3 من ${N} · فحص الشيت</p><div class="list">${c.ok.map(x=>`<div class="it"><span class="nm">${esc(x[1])}</span><span style="color:${x[0]?'var(--ok)':'var(--warn)'}">${svg(x[0]?'check':'alert')}</span></div>`).join('')}</div>
@@ -266,10 +267,10 @@ function imp(){
   <span>المجموع م³</span><span class="num">${tCbm(sh).toFixed(3)}</span><input id="co-cbm" type="number" inputmode="decimal" step="0.001" data-f="co.cbm" value="${co.cbm??''}" aria-label="الحجم الكلي بملف الشركة"><span>${mk(tCbm(sh),co.cbm===''||co.cbm==null?'':+co.cbm)}</span>
   <span>الشحن $</span><span class="num">${f0(r.extra)}</span><input id="co-ship" type="number" inputmode="decimal" data-f="co.ship" value="${co.ship??''}" aria-label="مبلغ الشحن بملف الشركة"><span>${co.ship===''||co.ship==null?'':Math.abs(r.extra-co.ship)<=1?'<span style="color:var(--ok)">✓</span>':'<span style="color:var(--warn)">≠</span>'}</span></div></div>`:''}
   ${nav(3,5)}`}
- else h=`${dots}<p class="step">الخطوة 5 من ${N} · الأسماء والحفظ</p><div class="stack">${sh.lines.map((l,i)=>{const o=r.out[i],p=known(l.cn),lp=l.to&&prod(l.to),im=l.img?`<button class="zbtn" data-act="zoomline" data-i="${i}" aria-label="تكبير الصورة"><img class="pic" src="${esc(l.img)}" alt=""></button>`:pic(l.cn);return `<div class="card">
-  ${p?`<div class="row" style="gap:10px">${im}<div class="nm"><b>${esc(p.ar)}</b><small>${zh(l.cn)}</small></div></div>`:`<div class="row" style="gap:10px">${im}<b class="ltr" lang="zh" style="flex:1">${esc(l.cn)}</b><span class="tag">جديدة</span></div>
+ else h=`${dots}<p class="step">الخطوة 5 من ${N} · الأسماء والحفظ</p><div class="stack">${sh.lines.map((l,i)=>{const o=r.out[i],am=ambig(l),p=am?null:known(l.cn),lp=l.to&&prod(l.to),ex=am&&!l.to&&prod(dupKey(l)),grp=am?cnGroup(l.cn):[],im=l.img?`<button class="zbtn" data-act="zoomline" data-i="${i}" aria-label="تكبير الصورة"><img class="pic" src="${esc(l.img)}" alt=""></button>`:pic(l.cn);return `<div class="card">
+  ${p?`<div class="row" style="gap:10px">${im}<div class="nm"><b>${esc(p.ar)}</b><small>${zh(l.cn)}</small></div></div>`:`<div class="row" style="gap:10px">${im}<b class="ltr" lang="zh" style="flex:1">${esc(l.cn)}</b><span class="tag${ex?' ok':''}">${ex?'موجودة':'جديدة'}</span></div>${am?'<p class="note" style="margin:6px 0 0">هذا الاسم الصيني بأكثر من مادة، فكل اسم عربي تكتبه يصير مادة لوحدها.</p>':''}
   ${P.length?`<label style="margin-top:8px">هاي المادة<select id="link${i}" data-f="link.${i}"><option value="">مادة جديدة</option>${P.map((x,j)=>`<option value="${j}"${x.k===l.to?' selected':''}>نفس: ${esc(x.ar)}</option>`).join('')}</select></label>`:''}
-  ${lp?'':`<label style="margin-top:8px">القسم<select id="lsec${i}" data-f="lsec.${i}">${S.secs.map((n,j)=>`<option value="${j}"${l.sec===j?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label style="margin-top:8px">الاسم بالعربي<input id="nar${i}" data-f="nar.${i}" value="${esc(l.ar)}" placeholder="${/^[\d.]+$/.test(l.cn)?'الاسم مو موجود بالشيت، شوف الصورة':'اكتب الاسم'}"></label>`}`}
+  ${lp?'':`<label style="margin-top:8px">القسم<select id="lsec${i}" data-f="lsec.${i}">${S.secs.map((n,j)=>`<option value="${j}"${l.sec===j?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label style="margin-top:8px">الاسم بالعربي<input id="nar${i}" data-f="nar.${i}" value="${esc(l.ar)}" ${grp.length?`list="dlg${i}"`:''} placeholder="${/^[\d.]+$/.test(l.cn)?'الاسم مو موجود بالشيت، شوف الصورة':'اكتب الاسم'}"></label>${grp.length?`<datalist id="dlg${i}">${grp.map(g=>`<option value="${esc(g.ar)}">`).join('')}</datalist>`:''}`}`}
   ${sh.mode==='cat'?`<label style="margin-top:8px"><span class="row" style="gap:6px">نوع الشحن<span class="mut" style="font-weight:500">· ${l.col?'لون السطر':'السطر بلا لون'}</span>${l.col?sw(fam(l.col),l.col):''}</span><select id="lcat${i}" data-f="lcat.${i}">${l.cat?'':'<option value="" selected>اختار</option>'}${S.cats.map(c=>`<option value="${c.id}"${l.cat===c.id?' selected':''}>${esc(c.n)} · $${sh.cr[c.id]||'?'} للمتر</option>`).join('')}</select></label>`:''}
   ${(()=>{const k=target(l),pp=prod(k);if(!pp||sh.lines.findIndex(x=>target(x)===k)!==i)return '';const B=liveB(pp);if(!B.length)return '';return `<p class="note" style="margin:8px 0 0">بالمخزن هسه ${f0(B.reduce((s,b)=>s+b.q,0))} قطعة. هالشحنة تنضاف دفعة جديدة بكلفتها.</p>`})()}
   <div class="legend"><span><span>${nW(l.ctn,'k')} × ${f0(l.pc)} = ${f0(qty(l))} قطعة</span><span>${l.p} يوان</span></span><span><span>سعر المادة + حصة الشحن</span><span class="ltr">${f0(o.g)} + ${f0(o.s)}</span></span><span><b>الكلفة النهائية للقطعة</b><b>${iqd(o.g+o.s)}</b></span><span><span>كلفة الدرزن</span><span>${iqd((o.g+o.s)*12)}</span></span></div></div>`}).join('')}</div>
@@ -452,7 +453,7 @@ ph.addEventListener('click',async e=>{
  if(a==='close'){if(e.target===b||b.dataset.v==='x'||sheet==='zoom'){sheet='';W=null;ZOOM=null;FILE=null;draw()}}
  else if(a==='zoom'){const k=b.dataset.k,p=prod(k);ZOOM={src:BIG[k]||PH[k],title:p?p.ar:k,wait:!BIG[k]};sheet='zoom';draw();
   if(!BIG[k]&&CFG){try{const r=await api('photo',{k});if(r.big)BIG[k]=r.big}catch(err){}if(ZOOM&&sheet==='zoom'){ZOOM.src=BIG[k]||ZOOM.src;ZOOM.wait=false;draw()}}}
- else if(a==='zoomline'){const l=DR().lines[i];if(!l)return;const p=known(l.cn);ZOOM={src:l.big||l.img,title:(p?p.ar:l.ar)||l.cn};sheet='zoom';draw()}
+ else if(a==='zoomline'){const l=DR().lines[i];if(!l)return;const p=ambig(l)?prod(dupKey(l)):known(l.cn);ZOOM={src:l.big||l.img,title:(p?p.ar:l.ar)||l.cn};sheet='zoom';draw()}
  else if(a==='sharefile'){if(FILE){const r=await shareFile(FILE.bytes,FILE.name,'application/pdf');if(r==='shared'){sheet='';FILE=null;draw()}else if(r==='download')toast('انحفظ الملف بالتنزيلات.')}}
  else if(a==='syncnow'){if(OUT.length)flush();else{await loadRemote();draw()}}
  else if(a==='cf-save'){let api_=$('cf-api').value.trim(),key=$('cf-key').value.trim();const pl=parseConnect(api_);if(pl){api_=pl.api;key=pl.key}else if(pl===false){toast('رابط الربط ناقص. انسخه كله مرة ثانية.');return}
@@ -539,13 +540,14 @@ function saveShip(){
  if(sh.mode==='cat'){const ui=sh.lines.findIndex(l=>!l.cat);if(ui>=0){toast('اختار نوع الشحن لـ '+((known(sh.lines[ui].cn)||{}).ar||sh.lines[ui].cn)+' أول.');const el=$('lcat'+ui);if(el)el.focus();return}
   const g=catGroups(sh).find(g=>g.L.length&&!(+sh.cr[g.id]>0));if(g){toast('اكتب سعر المتر المكعب لـ '+g.n+' أول.');step=4;draw();const el=$('cr-'+g.id);if(el)el.focus();return}}
  else if(!(+sh.costs[0].a>0)){toast('اكتب سعر المتر المكعب أول.');step=4;draw();return}
- const miss=sh.lines.findIndex(l=>!known(l.cn)&&!l.to&&!String(l.ar||'').trim());
+ markDup(sh);
+ const miss=sh.lines.findIndex(l=>(ambig(l)||!known(l.cn))&&!l.to&&!String(l.ar||'').trim());
  if(miss>=0){toast('اكتب الاسم العربي لـ '+sh.lines[miss].cn+' أول.');const el=$('nar'+miss);if(el)el.focus();return}
  const rr=calc(sh),NB={},touched=new Set(),newPH={};let nBig=0;
  [...new Set(sh.lines.map(target))].forEach(k=>{NB[k]=itemNew(sh,rr,k)});
  sh.lines.forEach(l=>{const tk=target(l);let p=prod(tk);
-  if(!p){p={k:l.cn,ar:String(l.ar).trim(),en:'',pc:l.pc,stock:0,sec:l.sec||0,alias:[],b:[]};P.push(p)}
-  else if(p.k!==l.cn){p.alias=[...new Set([...(p.alias||[]),l.cn])]}
+  if(!p){p={k:tk,ar:String(l.ar).trim(),en:'',pc:l.pc,stock:0,sec:l.sec||0,alias:[],b:[]};P.push(p)}
+  else if(p.k!==l.cn&&!ambig(l)){p.alias=[...new Set([...(p.alias||[]),l.cn])]}
   if(l.pc)p.pc=l.pc;l.to=p.k;p.stock+=qty(l);touched.add(p.k);
   if(l.img&&!PH[p.k]){PH[p.k]=l.img;newPH[p.k]=l.big?{t:l.img,b:l.big}:l.img;if(l.big)BIG[p.k]=l.big}});
  Object.entries(NB).forEach(([k,nw])=>{const p=prod(k);if(!p||!nw)return;(p.b=p.b||[]).push({id:sh.id,d:sh.date||today(),q:nw.q,cost:{g:nw.g,s:nw.s,t:nw.t}})});
@@ -638,7 +640,7 @@ async function importFile(file){
  busy='جاري قراءة الشيت والصور…';step=1;draw();
  try{const d=await readXlsx(file);const sh=DR();
   Object.assign(sh,d,{saved:false,mode:'cat',cr:{...S.cr},com:S.com,co:{},cny:S.cny,iqd:S.iqd,pdf:null});sh.costs=[{n:'سعر المتر المكعب لحد بغداد',a:S.cbmRate,cur:'USD',per:'cbm'}];
-  sh.lines.forEach(l=>{const p=known(l.cn);if(p)l.sec=p.sec});
+  markDup(sh);sh.lines.forEach(l=>{const p=prod(target(l));if(p)l.sec=p.sec});
   busy='';draw();toast('انقرا الشيت: '+sh.lines.length+' مواد'+(sh.lines.some(l=>l.img)?' ويا صورهن.':'.'))}
  catch(err){busy='';draw();toast(err.message||'ما گدرت أقرا الملف.')}
 }
@@ -663,6 +665,23 @@ function splashOut(){const sp=$('splash');if(!sp)return;const hd=$('hd'),h1=hd.q
  sp.style.setProperty('--hh',hd.offsetHeight+'px');
  if(h1&&bt){const a=bt.getBoundingClientRect(),c=h1.getBoundingClientRect(),s=Math.min(1,21/28);sl.style.transform=`translate(${(c.right-a.right)}px,${(c.top+12-(a.top+a.height/2))}px) scale(${s})`}
  sp.classList.add('go');setTimeout(()=>sp.classList.add('end'),420);setTimeout(()=>sp.remove(),620)}
+/* تصليح لمرة وحدة: مواد بنفس الاسم الصيني انجمعت بمادة وحدة، ترجع كل وحدة لوحدها */
+function splitMerged(){
+ if(S.fix1)return;const tp=new Set(),tsh=[];
+ SH.filter(sh=>sh.saved).forEach(sh=>{const by={};sh.lines.forEach((l,j)=>{const n=normK(l.cn);(by[n]=by[n]||[]).push(j)});let ch=false,rr=null;
+  Object.entries(by).forEach(([n,js])=>{const names=[...new Set(js.map(j=>normK(sh.lines[j].ar)))].filter(Boolean);if(names.length<2)return;
+   const p=prod(sh.lines[js[0]].to)||known(n);if(!p)return;const b=(p.b||[]).find(x=>x.id===sh.id);if(!b)return;
+   const tot=js.reduce((s,j)=>s+qty(sh.lines[j]),0);if(Math.round(b.q)!==Math.round(tot))return;
+   rr=rr||calc(sh);const keep=names.includes(normK(p.ar))?normK(p.ar):names[0];
+   names.forEach(nm=>{const G=js.filter(j=>normK(sh.lines[j].ar)===nm);let q=0,g=0,s=0;G.forEach(j=>{const k=qty(sh.lines[j]);q+=k;g+=rr.out[j].g*k;s+=rr.out[j].s*k});
+    const cost={g:g/q,s:s/q,t:(g+s)/q},l0=sh.lines[G[0]];let t;
+    if(nm===keep){t=p;b.q=q;b.cost=cost;p.stock-=tot-q;if(l0.pc)p.pc=l0.pc}
+    else{const key=n+' | '+nm;t=prod(key);if(!t){t={k:key,ar:String(l0.ar).trim(),en:'',pc:l0.pc,stock:0,sec:p.sec||0,alias:[],b:[]};P.push(t)}t.stock+=q;t.b=(t.b||[]).filter(x=>x.id!==sh.id);t.b.push({id:sh.id,d:b.d,q,cost})}
+    G.forEach(j=>{sh.lines[j].to=t.k});tp.add(t.k)});ch=true});
+  if(ch)tsh.push(sh)});
+ S.fix1=1;
+ if(tp.size){commit([op.P(...tp),...tsh.map(op.SH),op.S()]);return tp.size}
+ commit([op.S()]);return 0}
 async function start(){
  const c0=readConnectHash();
  loadLocal();
@@ -670,7 +689,7 @@ async function start(){
  if(PREVIEW){const b=document.createElement('div');b.className='pvbar';b.textContent='نسخة تجريبية ببيانات وهمية · التطبيق الأصلي ما يتأثر';$('phone').insertBefore(b,$('main'))}
  else if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  route();setTimeout(splashOut,PREVIEW?900:450);if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
- if(CFG){const ok=await loadRemote();if(PV_WAIT){PV_WAIT=false;$('main').classList.add('in-f');countUp($('main'))}const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
+ if(CFG){const ok=await loadRemote();if(ok&&loadedOnce){try{const nf=splitMerged();if(nf)toast('صلّحت مواد كانت منجمعة بمادة وحدة لأن اسمها الصيني نفسه. صارت '+nW(nf,'m')+' منفصلة.')}catch(e){}}if(PV_WAIT){PV_WAIT=false;$('main').classList.add('in-f');countUp($('main'))}const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
  takeShared();
  addEventListener('online',()=>flush());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&UNDO)UNDO.fin();if(document.visibilityState==='visible'&&CFG){if(OUT.length)flush();else loadRemote().then(ok=>{if(ok&&!$('sheet').innerHTML&&!/^(invoice|preview|import|item|adjust|rates|customers)$/.test(view))draw()})}});

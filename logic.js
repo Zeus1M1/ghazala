@@ -65,7 +65,12 @@ const tCbm=sh=>sh.lines.reduce((s,l)=>s+l.ctn*l.cbm,0);
 const costUsd=(x,sh)=>{const a=(+x.a||0)*(x.per==='cbm'?tCbm(sh):1);return x.cur==='USD'?a:x.cur==='CNY'?a/sh.cny:a/sh.iqd};
 const normK=k=>String(k??'').replace(/\s+/g,' ').trim();
 const known=cn=>{const n=normK(cn);return P.find(p=>p.k===cn||normK(p.k)===n||(p.alias||[]).some(a=>normK(a)===n))};
-const target=l=>l.to||(known(l.cn)||{}).k||l.cn;
+/* نفس الاسم الصيني لمواد مختلفة: كل اسم عربي يصير مادة لوحدها، مفتاحها "الصيني | العربي" */
+const cnGroup=cn=>{const n=normK(cn);return P.filter(p=>{const k=normK(p.k);return k===n||k.startsWith(n+' | ')})};
+const markDup=sh=>{const c={};(sh.lines||[]).forEach(l=>{const n=normK(l.cn);c[n]=(c[n]||0)+1});(sh.lines||[]).forEach(l=>{l.dup=c[normK(l.cn)]>1})};
+const ambig=l=>!!l.dup||P.some(p=>normK(p.k).startsWith(normK(l.cn)+' | '));
+const dupKey=l=>{const n=normK(l.cn),a=normK(l.ar);if(!a)return n+' | ?';const m=cnGroup(n).find(p=>normK(p.ar)===a);return m?m.k:n+' | '+a};
+const target=l=>l.to||(ambig(l)?dupKey(l):((known(l.cn)||{}).k||l.cn));
 const catBy=id=>S.cats.find(c=>c.id===id);
 const rateOf=(sh,l)=>sh.mode==='cat'&&l.cat&&+(sh.cr||{})[l.cat]>0?+sh.cr[l.cat]:(+sh.costs[0].a||0);
 const comOf=sh=>sh.mode==='cat'||sh.com!=null?(+sh.com||0):0;
