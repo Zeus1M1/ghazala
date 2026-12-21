@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+// إشعارات Firebase تشتغل بس إذا ملف google-services.json موجود (تطبيق أندرويد مسجل بمشروع ghazala-1af57)
+if (file('google-services.json').exists()) { apply plugin: 'com.google.gms.google-services' }
+
+def vc = (System.getenv('VERSION_CODE') ?: '1') as int
+
+android {
+    namespace 'com.ghazala.beauty'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.ghazala.beauty'
+        minSdk 24
+        targetSdk 34
+        versionCode vc
+        versionName "1." + vc
+    }
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASS')
+                keyAlias System.getenv('KEY_ALIAS') ?: 'ghazala'
+                keyPassword System.getenv('KEYSTORE_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig true }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation platform('com.google.firebase:firebase-bom:33.1.2')
+    implementation 'com.google.firebase:firebase-messaging'
+}

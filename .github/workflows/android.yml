@@ -1,0 +1,76 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Signing key
+        id: key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "signed=no" >> "$GITHUB_OUTPUT"; echo "No signing key yet: test build only, nothing is published."; exit 0; fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/ghazala.jks"
+          echo "signed=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          KEYSTORE_FILE: ${{ steps.key.outputs.signed == 'yes' && format('{0}/ghazala.jks', runner.temp) || '' }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: gradle --no-daemon ${{ steps.key.outputs.signed == 'yes' && 'assembleRelease' || 'assembleDebug' }}
+
+      - name: Keep the test build
+        if: steps.key.outputs.signed != 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-apk-not-for-install
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 3
+
+      - name: Publish release
+        if: steps.key.outputs.signed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.run_number }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk ghazala.apk
+          gh release create "apk-$N" ghazala.apk --title "غزالة بيوتي أندرويد $N" --notes "نسخة أندرويد رقم $N" --latest
+
+      - name: Tell the web app about the new version
+        if: steps.key.outputs.signed == 'yes'
+        env:
+          N: ${{ github.run_number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+          printf '{"code":%s,"url":"https://github.com/Zeus1M1/ghazala/releases/download/apk-%s/ghazala.apk"}\n' "$N" "$N" > android.json
+          git add android.json
+          git commit -m "Android app version $N" || exit 0
+          git push origin HEAD:main
