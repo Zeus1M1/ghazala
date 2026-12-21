@@ -43,15 +43,25 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
           KEYSTORE_FILE: ${{ steps.key.outputs.signed == 'yes' && format('{0}/ghazala.jks', runner.temp) || '' }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-        run: gradle --no-daemon ${{ steps.key.outputs.signed == 'yes' && 'assembleRelease' || 'assembleDebug' }}
+        run: gradle --no-daemon assembleRelease
 
-      - name: Keep the test build
+      # بدون سرّ التوقيع: ينبني بدون توقيع، ويتوقّع بعدين بمفتاح محفوظ برّه GitHub
+      - name: Keep the unsigned build for signing
+        if: steps.key.outputs.signed != 'yes'
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/*.apk out/
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cp "$BT/lib/apksigner.jar" out/
+          echo "$GITHUB_RUN_NUMBER" > out/version.txt
+
+      - name: Upload unsigned build
         if: steps.key.outputs.signed != 'yes'
         uses: actions/upload-artifact@v4
         with:
-          name: test-apk-not-for-install
-          path: android/app/build/outputs/apk/debug/*.apk
-          retention-days: 3
+          name: unsigned-apk
+          path: out/
+          retention-days: 5
 
       - name: Publish release
         if: steps.key.outputs.signed == 'yes'
