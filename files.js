@@ -204,7 +204,10 @@ async function invoiceCanvas(x){
  const cx=(i,align)=>{const l=X[i],r=X[i]+colsW[i];return ar?(align==='s'?W-l:W-r):(align==='s'?l:r)};
  const meas=document.createElement('canvas').getContext('2d');
  const wrap=(t,font,w)=>{meas.font=font;const words=String(t).split(/\s+/),out=[];let cur='';words.forEach(wd=>{const tr=cur?cur+' '+wd:wd;if(meas.measureText(tr).width>w&&cur){out.push(cur);cur=wd}else cur=tr});if(cur)out.push(cur);return out.length?out:['']};
- const rows=x.lines.map(l=>{const p=prod(l.k)||{ar:l.k,en:''};const nm=ar?p.ar:(p.en||p.ar);const L=wrap(nm,'500 24px '+F,colsW[0]-16);return {l,L,h:Math.max(L.length*32,64)+20}});
+ /* كل سطر: رقمه، صورة المادة، اسمها */
+ const NUMW=40,PICW=76,IMGS={};
+ await Promise.all(x.lines.map(l=>PH[l.k]&&!IMGS[l.k]?new Promise(res=>{const im=new Image();im.onload=()=>{IMGS[l.k]=im;res()};im.onerror=()=>res();im.src=PH[l.k];setTimeout(res,3000)}):null));
+ const rows=x.lines.map(l=>{const p=prod(l.k)||{ar:l.k,en:''};const nm=ar?p.ar:(p.en||p.ar);const L=wrap(nm,'500 24px '+F,colsW[0]-16-NUMW-PICW-12);return {l,L,h:Math.max(L.length*32+12,PICW)+24}});
  const tot=[[T.sub,money(sub,cu,en)]];if(+x.disc)tot.push([T.disc,money(x.disc,cu,en)]);if(x.dl&&dlv)tot.push([T.dl+'  ('+x.dl.ctn+' '+T.ctn+' × '+bare(x.dl.rate)+')',money(dlv,cu,en)]);
  tot.push([T.net,money(net,cu,en),1],[T.paid,money(paid,cu,en)],[T.rest,money(rest,cu,en)],[T.prev,money(prev,cu,en)],[T.all,money(Math.abs(all),cu,en)+(all<0?' '+T.cr:''),1]);
  const info=!!(c.area||c.ph),xtra=info?40:0;
@@ -223,7 +226,11 @@ async function invoiceCanvas(x){
  let y=262+xtra;
  [T.it,T.q,T.p,T.a].forEach((h,i)=>txt(h,cx(i,i?'e':'s'),y,'600 22px','#7c5f6a',i?eA:sA));
  y+=18;g.fillStyle='#f0dbe2';g.fillRect(PADX,y,W-2*PADX,2);
- rows.forEach(r=>{let yy=y+44;r.L.forEach(t=>{txt(t,cx(0,'s'),yy,'500 24px','#22161b',sA);yy+=32});
+ rows.forEach((r,ri)=>{const s0=cx(0,'s'),off=d=>ar?s0-d:s0+d;
+  txt(String(ri+1),s0,y+44,'600 24px','#7c5f6a',sA);
+  {const px=ar?off(NUMW)-PICW:off(NUMW),py=y+12,im=IMGS[r.l.k];g.fillStyle='#f5e8ec';g.fillRect(px,py,PICW,PICW);
+   if(im&&im.width){const sc=Math.max(PICW/im.width,PICW/im.height),sw=PICW/sc,sh=PICW/sc;try{g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,px,py,PICW,PICW)}catch(e){}}}
+  let yy=y+44;r.L.forEach(t=>{txt(t,off(NUMW+PICW+12),yy,'500 24px','#22161b',sA);yy+=32});
   txt(f0(r.l.q)+' '+T.pcs,cx(1,'e'),y+44,'500 24px','#22161b',eA);txt(dz(r.l.q,en),cx(1,'e'),y+74,'400 19px','#7c5f6a',eA);
   txt(bare(r.l.pr*12),cx(2,'e'),y+44,'500 24px','#22161b',eA);txt(bare(r.l.q*r.l.pr),cx(3,'e'),y+44,'600 24px','#22161b',eA);
   y+=r.h;g.fillStyle='#f0dbe2';g.fillRect(PADX,y,W-2*PADX,2)});
