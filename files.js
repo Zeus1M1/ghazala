@@ -211,7 +211,10 @@ async function invoiceCanvas(x){
  const tot=[[T.sub,money(sub,cu,en)]];if(+x.disc)tot.push([T.disc,money(x.disc,cu,en)]);if(x.dl&&dlv)tot.push([T.dl+'  ('+x.dl.ctn+' '+T.ctn+' × '+bare(x.dl.rate)+')',money(dlv,cu,en)]);
  tot.push([T.net,money(net,cu,en),1],[T.paid,money(paid,cu,en)],[T.rest,money(rest,cu,en)],[T.prev,money(prev,cu,en)],[T.all,money(Math.abs(all),cu,en)+(all<0?' '+T.cr:''),1]);
  const info=!!(c.area||c.ph),xtra=info?40:0;
- const H=xtra+230+60+rows.reduce((s,r)=>s+r.h,0)+30+tot.length*44+80;
+ /* كليشة آخر الفاتورة: التنبيه بمربع، وبعده الشكر */
+ const FT=invFoot(ar),FW=W-2*PADX-48,noteL=wrap(FT.note,'400 21px '+F,FW),thxL=wrap(FT.thx,'500 22px '+F,FW);
+ const footH=40+noteL.length*32+36+22+thxL.length*34+10;
+ const H=xtra+230+60+rows.reduce((s,r)=>s+r.h,0)+30+tot.length*44+80+footH;
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction=ar?'rtl':'ltr';g.textBaseline='alphabetic';
  const txt=(t,xx,y,font,color,align)=>{g.font=font+' '+F;g.fillStyle=color||'#22161b';g.textAlign=align;g.fillText(String(t),xx,y)};
@@ -236,8 +239,13 @@ async function invoiceCanvas(x){
   y+=r.h;g.fillStyle='#f0dbe2';g.fillRect(PADX,y,W-2*PADX,2)});
  y+=30;
  tot.forEach(([a,b,bold])=>{y+=44;txt(a,S0,y,(bold?'700 28px':'400 24px'),bold?'#22161b':'#4a3a40',sA);txt(b,E0,y,(bold?'700 28px':'500 24px'),'#22161b',eA)});
+ y+=56;{const bh=noteL.length*32+28;g.fillStyle='#fbf3f5';g.fillRect(PADX,y,W-2*PADX,bh);g.fillStyle='#8e1c3f';g.fillRect(ar?W-PADX-5:PADX,y,5,bh);
+  let yy=y+38;noteL.forEach(t=>{txt(t,ar?W-PADX-24:PADX+24,yy,'400 21px','#4a3a40',sA);yy+=32});y+=bh}
+ y+=48;thxL.forEach(t=>{txt(t,W/2,y,'500 22px','#8e1c3f','center');y+=34});
  return cv;
 }
+function invFoot(ar){return ar?{note:'تنبيه: نرجو فحص البضاعة والتأكد من مطابقتها للطلب بحضور المندوب حصراً، لضمان حقكم. حق الاسترجاع يسقط بمجرد مغادرة المندوب، والسهو والخطأ مرجوع للطرفين.',thx:'شكراً لثقتكم واختياركم '+S.biz+'، نتشرف بخدمتكم دائماً، ونتمنى لكم رزقاً مباركاً وتجارة موفقة إن شاء الله.'}
+ :{note:'Please check the goods against your order in the presence of our delivery agent only. Returns are not accepted once the agent has left. Errors and omissions excepted on both sides.',thx:'Thank you for trusting '+(S.bizEn||S.biz)+'. It is always our pleasure to serve you, and we wish you blessed and successful business.'}}
 async function invoicePdf(x){const cv=await invoiceCanvas(x);return canvasPdf(cv)}
 /* صورة الفاتورة JPEG، تنرسل ويا الرسالة بالمشاركة */
 async function invoiceJpg(x){const cv=await invoiceCanvas(x);return dataUrlBytes(cv.toDataURL('image/jpeg',0.92))}
