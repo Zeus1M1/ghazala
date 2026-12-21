@@ -90,6 +90,7 @@ function applyData(d){
  I=(d.I||[]).map(x=>Object.assign({lines:[],disc:0,paid:0,tot:0},x)).sort((a,b)=>(b.d+b.n).localeCompare(a.d+a.n));
  const draft=SH.find(x=>!x.saved);
  SH=(d.SH||[]).map(x=>Object.assign(x,{saved:true})).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ {const g=S.gone||{};P=P.filter(p=>!(g.p||[]).includes(p.k));SH=SH.filter(x=>!(g.sh||[]).includes(x.id))}
  if(draft)SH.push(draft);
  M=(d.M||[]).slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))||String(b.id).localeCompare(String(a.id)));
  PAY=d.PAY||[];
@@ -107,7 +108,7 @@ async function loadRemote(){
  setSync('loading');
  try{const d=await api('load');
   if(OUT.length){setSync('ok');return false}
-  applyData(d);PH={};Object.entries(d.photos||{}).forEach(([k,v])=>{if(typeof v==='string'&&v.startsWith('data:image'))PH[k]=v});savePhotos();saveLocal();loadedOnce=true;setSync('ok');return true}
+  applyData(d);PH={};Object.entries(d.photos||{}).forEach(([k,v])=>{if(typeof v==='string'&&v.startsWith('data:image')&&!((S.gone||{}).p||[]).includes(k))PH[k]=v});savePhotos();saveLocal();loadedOnce=true;setSync('ok');return true}
  catch(e){setSync('bad',e.offline?'ماكو إنترنت':e.message);return false}
 }
 function setCfg(api,key){if(DEMO)return;CFG={api:String(api).trim(),key:String(key).trim()};lsSet(LS.cfg,CFG)}
