@@ -270,7 +270,7 @@ function rates(){
   <p class="note" style="margin:0">هاي آخر أسعار. كل حاوية جديدة تبدي بيها وتگدر تغيرها، وكل حاوية تبقى على أسعارها. سعر الدينار يستعمل هم للفاتورة بالدولار.</p>
   <div class="k2"><label>نسبة الربح المقترحة (%)<input id="r-mk" type="number" inputmode="numeric" data-f="s.markup" value="${S.markup}"></label><label>الحد العام للتنبيه (كارتونة)<input id="r-low" type="number" inputmode="numeric" min="0" data-f="s.lowCtn" value="${S.lowCtn}"></label></div></div>
  <h2>الإشعارات</h2><div class="card stack"><p style="margin:0">${nOK?'الإشعارات مسموحة على هالموبايل. من مادة تنزل تحت حدها يطلع إشعار.':'من مادة تنزل تحت حدها يطلع إشعار على الموبايل. اضغط تشغيل ووافق.'}</p>
-  <div class="k2"><button class="btn ${nOK?'':'p'}" data-act="push">${svg('bell')}${nOK?'تحديث الإشعارات':'تشغيل الإشعارات'}</button><button class="btn" data-act="pushtest" ${nOK?'':'disabled'}>إشعار تجربة</button></div></div>
+  <div class="k2"><button class="btn ${nOK?'':'p'}" data-act="push">${svg('bell')}${nOK?'تحديث الإشعارات':'تشغيل الإشعارات'}</button><button class="btn" data-act="pushtest" ${nOK?'':'disabled'}>إشعار تجربة</button></div>${nOK&&/Android/i.test(navigator.userAgent)?'<p class="note" style="margin:8px 0 0">إذا الإشعار ما يوصل والتطبيق مسكّر: من إعدادات الموبايل، التطبيقات، Chrome، البطارية، اختار بلا قيود.</p>':''}</div>
  <h2>أقسام المخزن</h2><div class="card stack">${S.secs.map((n,i)=>`<label>القسم ${i+1}<input id="sname${i}" data-f="sname.${i}" value="${esc(n)}"></label>`).join('')}</div>
  <h2>أسعار الشحن حسب اللون</h2><div class="card stack"><div class="list">${S.cats.map(c=>`<div class="it">${sw(c.f)}<div class="nm" style="flex:1;min-width:0"><input id="cn-${c.id}" data-f="catn.${c.id}" value="${esc(c.n)}" aria-label="اسم نوع الشحن، لون ${FAMN[c.f]}" style="min-height:40px"><small>${FAMN[c.f]}</small></div><input class="crin" id="sc-${c.id}" type="number" inputmode="decimal" min="0" data-f="scr.${c.id}" value="${S.cr[c.id]??''}" aria-label="سعر المتر المكعب لـ ${esc(c.n)}"></div>`).join('')}</div>
   <label>عمولة شركة الشحن (%)<input id="r-com" type="number" inputmode="decimal" step="0.1" min="0" data-f="scom.x" value="${S.com}"></label>
@@ -477,7 +477,7 @@ ph.addEventListener('click',async e=>{
  else if(a==='voidyes')voidInv(b.dataset.n);
  else if(a==='push')enablePush();
  else if(a==='pushtest'){if(busy)return;busy='push';b.disabled=true;
-  try{const r=await api('testpush');toast(r.ok?'انرسل إشعار تجربة.':(r.err||'ما انرسل.'))}catch(err){
+  try{const r=await api('testpush',{later:1,dev:devId()});if(r.ok&&r.later){toast('سكّر التطبيق هسه. إشعار التجربة يوصل خلال دقيقة تقريباً.');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),8000)}else toast(r.ok?'انرسل إشعار تجربة.':(r.err||'ما انرسل.'))}catch(err){
    try{await showLocal('غزالة بيوتي',{body:'الإشعارات شغالة على هالموبايل ✓',tag:'test'});toast('هذا إشعار من الموبايل. إشعارات Firebase: '+err.message)}catch(e2){toast(err.message)}}
   setTimeout(()=>{busy='';b.disabled=false},3000)}
 });
