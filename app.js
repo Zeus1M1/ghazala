@@ -157,11 +157,14 @@ function stmt(){
  <h2>الحركات</h2>${rows?`<div class="list">${rows}</div><p class="note" style="margin:6px 2px 0">الأحدث فوك. الأحمر عليه، والأخضر واصل منه. الدفعة اللي انضافت بالغلط تگدر تلغيها من زر إلغاء يمها.</p>`:'<div class="card mut">ماكو حركات بعد.</div>'}</div>
  <button class="btn full" style="margin-top:12px" data-act="stshare" ${busy?'disabled':''}>${svg('share')}مشاركة كشف الحساب PDF</button>`];
 }
-/* ---------- المصاريف (نسخة التجربة) ---------- */
-const EXPON=PREVIEW;
+/* ---------- المصاريف ---------- */
+const EXPON=true;
 const EXP_T0=['إيجار','رواتب','كهرباء ومولدة','نقل وتوصيل','أكل وشرب','أخرى'];
 const expT=()=>Array.isArray(S.expT)&&S.expT.length?S.expT:EXP_T0;
-const expL=()=>Array.isArray(S.exp)?S.exp:[];
+/* المصروف ينحفظ بجدول الدفعات برقم زبون -1، ونوعه أول الملاحظة. المحذوف مبلغه صفر */
+const EXSEP=' · ',EXDEL='[محذوف] ';
+const isExRow=p=>+p.cu===-1;
+const expL=()=>PAY.filter(p=>isExRow(p)&&(+p.amt||0)>0).map(p=>{const n=String(p.note||''),i=n.indexOf(EXSEP);return {id:p.id,d:p.d,t:i<0?n:n.slice(0,i),note:i<0?'':n.slice(i+EXSEP.length),amt:+p.amt}});
 let EX={t:'',amt:'',d:'',note:''},rper='d',roff=0;
 function exRead(){[['amt','ex-amt'],['d','ex-d'],['note','ex-note']].forEach(([k,id])=>{const el=$(id);if(el)EX[k]=el.value})}
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -638,9 +641,9 @@ ph.addEventListener('click',async e=>{
  else if(a==='waimg'){if(!W||!W.img)return;const t=waText(W.x);try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}const r=await shareFile(W.img,W.x.n+'.jpg','image/jpeg',t);if(r==='shared'){sheet='';W=null;draw()}else if(r==='download')toast('نزلت صورة الفاتورة والرسالة انتسخت. دزهن من الواتساب.');else if(r==='tap')toast('اضغط مرة ثانية.')}
  else if(a==='ext'){EX.t=b.dataset.v;exRead();draw()}
  else if(a==='exsave'){exRead();const n=Math.round(+EX.amt||0);if(!(n>0)){toast('اكتب مبلغ المصروف.');return}if(!EX.t){toast('اختار نوع المصروف.');return}
-  const e={id:uid(),d:EX.d||today(),t:EX.t,amt:n,note:String(EX.note||'').trim()};S.exp=[e,...expL()];commit([op.S()]);EX.amt='';EX.note='';draw();okFx('انحفظ المصروف')}
- else if(a==='exdel'){const id=b.dataset.id,L=expL(),j=L.findIndex(e=>e.id===id);if(j<0)return;const e=L[j];S.exp=L.filter(x=>x.id!==id);draw();
-  undoToast('انحذف مصروف '+e.t+' '+f0(e.amt)+'.',()=>{const M2=expL().slice();M2.splice(Math.min(j,M2.length),0,e);S.exp=M2;draw()},()=>commit([op.S()]))}
+  const nt=String(EX.note||'').trim(),r={id:uid(),d:EX.d||today(),cu:-1,amt:n,note:EX.t+(nt?EXSEP+nt:'')};PAY.push(r);commit([op.PAY(r)]);EX.amt='';EX.note='';draw();okFx('انحفظ المصروف')}
+ else if(a==='exdel'){const r=PAY.find(p=>p.id===b.dataset.id&&isExRow(p));if(!r||!(+r.amt>0))return;const a0=r.amt,n0=r.note;r.amt=0;r.note=EXDEL+f0(a0)+EXSEP+n0;draw();
+  undoToast('انحذف مصروف '+f0(a0)+' د.ع.',()=>{r.amt=a0;r.note=n0;draw()},()=>commit([op.PAY(r)]))}
  else if(a==='etadd'){const el=$('et-new'),v=el&&el.value.trim();if(!v)return;const T=expT().slice();if(T.includes(v)){toast('هالنوع موجود.');return}T.push(v);S.expT=T;commit([op.S()]);draw()}
  else if(a==='etdel'){const T=expT().slice();if(T.length<=1){toast('لازم يبقى نوع واحد على الأقل.');return}const [g]=T.splice(+b.dataset.v,1);S.expT=T;if(EX.t===g)EX.t='';commit([op.S()]);draw();toast('انحذف نوع '+g+'. المصاريف القديمة بهالنوع تبقى.')}
  else if(a==='rper'){rper=b.dataset.v;roff=0;draw();countUp($('main'))}
@@ -880,7 +883,7 @@ async function start(){
  if(PREVIEW){const b=document.createElement('div');b.className='pvbar';b.textContent='نسخة تجريبية ببيانات وهمية · التطبيق الأصلي ما يتأثر';$('phone').insertBefore(b,$('main'))}
  else if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  route();setTimeout(splashOut,PREVIEW?900:450);if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
- if(CFG){const ok=await loadRemote();if(EXPON&&ok&&!Array.isArray(S.exp)){const e=(n,t,a,no)=>({id:uid(),d:daysAgo(n),t,amt:a,note:no||''});S.exp=[e(0,'أكل وشرب',15000,'غدا'),e(0,'نقل وتوصيل',25000,'كيا للشورجة'),e(1,'كهرباء ومولدة',60000,'اشتراك المولدة'),e(2,'نقل وتوصيل',20000),e(4,'أكل وشرب',12000),e(9,'رواتب',400000,'راتب العامل'),e(20,'إيجار',750000,'إيجار المخزن')];saveLocal()}if(ok&&loadedOnce){try{const nf=splitMerged();if(nf)toast('صلّحت مواد كانت منجمعة بمادة وحدة لأن اسمها الصيني نفسه. صارت '+nW(nf,'m')+' منفصلة.')}catch(e){}try{const n2=splitLines();if(n2)toast('فصلت أسطر كانت منجمعة بمادة وحدة. هسه كل سطر بالشيت مادة لوحده.')}catch(e){}}if(PV_WAIT){PV_WAIT=false;$('main').classList.add('in-f');countUp($('main'))}const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
+ if(CFG){const ok=await loadRemote();if(PREVIEW&&ok&&!PAY.some(isExRow)){const e=(n,t,a,no)=>({id:uid(),d:daysAgo(n),cu:-1,amt:a,note:t+(no?EXSEP+no:'')});PAY.push(e(0,'أكل وشرب',15000,'غدا'),e(0,'نقل وتوصيل',25000,'كيا للشورجة'),e(1,'كهرباء ومولدة',60000,'اشتراك المولدة'),e(2,'نقل وتوصيل',20000),e(4,'أكل وشرب',12000),e(9,'رواتب',400000,'راتب العامل'),e(20,'إيجار',750000,'إيجار المخزن'));saveLocal()}if(ok&&loadedOnce){try{const nf=splitMerged();if(nf)toast('صلّحت مواد كانت منجمعة بمادة وحدة لأن اسمها الصيني نفسه. صارت '+nW(nf,'m')+' منفصلة.')}catch(e){}try{const n2=splitLines();if(n2)toast('فصلت أسطر كانت منجمعة بمادة وحدة. هسه كل سطر بالشيت مادة لوحده.')}catch(e){}}if(PV_WAIT){PV_WAIT=false;$('main').classList.add('in-f');countUp($('main'))}const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
  takeShared();
  checkApk();
  addEventListener('online',()=>flush());
