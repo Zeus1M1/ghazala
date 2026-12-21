@@ -1,5 +1,7 @@
 /* غزالة بيوتي: قراءة الإكسل وصوره وملف الشحن، وعمل الفاتورة PDF ومشاركتها. */
 'use strict';
+/* تطبيق الأندرويد (APK) يحط هذا الجسر. بالآيفون وكروم ما موجود */
+const AND=(typeof window!=='undefined'&&window.GhazalaAndroid)||null;
 const num=v=>typeof v==='number'?v:(parseFloat(String(v??'').replace(/,/g,''))||0);
 const ln=(cn,no,ctn,pc,p,cbm,kg)=>({cn,no,ctn,pc,p,cbm,kg,to:'',ar:'',sec:0});
 const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`)&&loadScript.done[src])return res();const t=document.createElement('script');t.src=src;t.onload=()=>{loadScript.done[src]=1;res()};t.onerror=()=>rej(new Error('load '+src));document.head.appendChild(t)});
@@ -11,7 +13,7 @@ function parseRows(rows,file,fills,imgs){
  if(hi<0)throw new Error('ما لگيت عمود 品名 (اسم المادة) بالشيت.');
  const H=rows[hi].map(c=>String(c).trim());
  const f=t=>H.findIndex(t);
- const col={cn:f(h=>h.includes('品名')),no:f(h=>/^NO\./i.test(h)),ctn:f(h=>h.includes('件数')),pc:f(h=>h.includes('装箱数')),tq:f(h=>h.includes('总数量')),p:f(h=>h.includes('单价')),amt:f(h=>h.includes('总金额')),cbm:f(h=>/^CBM/i.test(h)),tcbm:f(h=>/^T\.?\s*CBM/i.test(h)),kg:f(h=>/^重量/.test(h)),tkg:f(h=>h.includes('总重量'))};
+ const col={cn:f(h=>h.includes('品名')),no:f(h=>/^NO\./i.test(h)||h.includes('货号')||h.includes('رقم النموذج')),ctn:f(h=>h.includes('件数')),pc:f(h=>h.includes('装箱数')),tq:f(h=>h.includes('总数量')),p:f(h=>h.includes('单价')),amt:f(h=>h.includes('总金额')),cbm:f(h=>/^CBM/i.test(h)),tcbm:f(h=>/^T\.?\s*CBM/i.test(h)),kg:f(h=>/^重量/.test(h)),tkg:f(h=>h.includes('总重量'))};
  const need={ctn:'件数 (الكراتين)',p:'单价 (السعر)'};
  const miss=Object.keys(need).filter(k=>col[k]<0).map(k=>need[k]);
  if(col.pc<0&&col.tq<0)miss.push('装箱数 (القطع بالكارتونة)');
@@ -202,10 +204,19 @@ async function invoiceCanvas(x){
  const cx=(i,align)=>{const l=X[i],r=X[i]+colsW[i];return ar?(align==='s'?W-l:W-r):(align==='s'?l:r)};
  const meas=document.createElement('canvas').getContext('2d');
  const wrap=(t,font,w)=>{meas.font=font;const words=String(t).split(/\s+/),out=[];let cur='';words.forEach(wd=>{const tr=cur?cur+' '+wd:wd;if(meas.measureText(tr).width>w&&cur){out.push(cur);cur=wd}else cur=tr});if(cur)out.push(cur);return out.length?out:['']};
- const rows=x.lines.map(l=>{const p=prod(l.k)||{ar:l.k,en:''};const nm=ar?p.ar:(p.en||p.ar);const L=wrap(nm,'500 24px '+F,colsW[0]-16);return {l,L,h:Math.max(L.length*32,64)+20}});
+ /* كل سطر: رقمه، صورة المادة، اسمها */
+ const NUMW=40,PICW=76,IMGS={};
+ await Promise.all(x.lines.map(l=>PH[l.k]&&!IMGS[l.k]?new Promise(res=>{const im=new Image();im.onload=()=>{IMGS[l.k]=im;res()};im.onerror=()=>res();im.src=PH[l.k];setTimeout(res,3000)}):null));
+ const rows=x.lines.map(l=>{const p=prod(l.k)||{ar:l.k,en:''};const nm=ar?p.ar:(p.en||p.ar);const L=wrap(nm,'500 24px '+F,colsW[0]-16-NUMW-PICW-12);return {l,L,h:Math.max(L.length*32+12,PICW)+24}});
  const tot=[[T.sub,money(sub,cu,en)]];if(+x.disc)tot.push([T.disc,money(x.disc,cu,en)]);if(x.dl&&dlv)tot.push([T.dl+'  ('+x.dl.ctn+' '+T.ctn+' × '+bare(x.dl.rate)+')',money(dlv,cu,en)]);
- tot.push([T.net,money(net,cu,en),1],[T.paid,money(paid,cu,en)],[T.rest,money(rest,cu,en)],[T.prev,money(prev,cu,en)],[T.all,money(Math.abs(all),cu,en)+(all<0?' '+T.cr:''),1]);
- const H=230+60+rows.reduce((s,r)=>s+r.h,0)+30+tot.length*44+80;
+ /* نقد: بس مبلغ الطلب. دين: الواصل والباقي والحساب */
+ if(invCash(x)){if(tot.length===1)tot.length=0;tot.push([tot.length?(ar?'المجموع الكلي':'Total'):(ar?'المجموع':'Total'),money(net,cu,en),1])}
+ else tot.push([T.net,money(net,cu,en),1],[T.paid,money(paid,cu,en)],[T.rest,money(rest,cu,en)],[T.prev,money(prev,cu,en)],[T.all,money(Math.abs(all),cu,en)+(all<0?' '+T.cr:''),1]);
+ const info=!!(c.area||c.ph),xtra=info?40:0;
+ /* كليشة آخر الفاتورة: التنبيه بمربع، وبعده الشكر */
+ const FT=invFoot(ar),FW=W-2*PADX-48,noteL=wrap(FT.note,'400 21px '+F,FW),thxL=wrap(FT.thx,'500 22px '+F,FW);
+ const footH=40+noteL.length*32+36+22+thxL.length*34+10;
+ const H=xtra+230+60+rows.reduce((s,r)=>s+r.h,0)+30+tot.length*44+80+footH;
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction=ar?'rtl':'ltr';g.textBaseline='alphabetic';
  const txt=(t,xx,y,font,color,align)=>{g.font=font+' '+F;g.fillStyle=color||'#22161b';g.textAlign=align;g.fillText(String(t),xx,y)};
@@ -215,26 +226,41 @@ async function invoiceCanvas(x){
  txt(T.t+' '+x.n,E0,80,'700 30px','#22161b',eA);txt(T.d+': '+x.d,E0,124,'400 24px','#7c5f6a',eA);
  g.fillStyle='#8e1c3f';g.fillRect(PADX,150,W-2*PADX,4);
  txt(T.to+': '+(ar?c.ar:(c.en||c.ar)),S0,204,'600 28px','#22161b',sA);
- let y=262;
+ if(c.area)txt((ar?'العنوان: ':'Address: ')+c.area,S0,244,'400 22px','#7c5f6a',sA);
+ if(c.ph){const lb=ar?'الهاتف: ':'Phone: ';if(c.area){g.direction='ltr';txt(ar?c.ph+' :'+lb.replace(': ',''):lb+c.ph,E0,244,'400 22px','#7c5f6a',eA);g.direction=ar?'rtl':'ltr'}else txt(lb+'\u2066'+c.ph+'\u2069',S0,244,'400 22px','#7c5f6a',sA)}
+ let y=262+xtra;
  [T.it,T.q,T.p,T.a].forEach((h,i)=>txt(h,cx(i,i?'e':'s'),y,'600 22px','#7c5f6a',i?eA:sA));
  y+=18;g.fillStyle='#f0dbe2';g.fillRect(PADX,y,W-2*PADX,2);
- rows.forEach(r=>{let yy=y+44;r.L.forEach(t=>{txt(t,cx(0,'s'),yy,'500 24px','#22161b',sA);yy+=32});
+ rows.forEach((r,ri)=>{const s0=cx(0,'s'),off=d=>ar?s0-d:s0+d;
+  txt(String(ri+1),s0,y+44,'600 24px','#7c5f6a',sA);
+  {const px=ar?off(NUMW)-PICW:off(NUMW),py=y+12,im=IMGS[r.l.k];g.fillStyle='#f5e8ec';g.fillRect(px,py,PICW,PICW);
+   if(im&&im.width){const sc=Math.max(PICW/im.width,PICW/im.height),sw=PICW/sc,sh=PICW/sc;try{g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,px,py,PICW,PICW)}catch(e){}}}
+  let yy=y+44;r.L.forEach(t=>{txt(t,off(NUMW+PICW+12),yy,'500 24px','#22161b',sA);yy+=32});
   txt(f0(r.l.q)+' '+T.pcs,cx(1,'e'),y+44,'500 24px','#22161b',eA);txt(dz(r.l.q,en),cx(1,'e'),y+74,'400 19px','#7c5f6a',eA);
   txt(bare(r.l.pr*12),cx(2,'e'),y+44,'500 24px','#22161b',eA);txt(bare(r.l.q*r.l.pr),cx(3,'e'),y+44,'600 24px','#22161b',eA);
   y+=r.h;g.fillStyle='#f0dbe2';g.fillRect(PADX,y,W-2*PADX,2)});
  y+=30;
  tot.forEach(([a,b,bold])=>{y+=44;txt(a,S0,y,(bold?'700 28px':'400 24px'),bold?'#22161b':'#4a3a40',sA);txt(b,E0,y,(bold?'700 28px':'500 24px'),'#22161b',eA)});
+ y+=56;{const bh=noteL.length*32+28;g.fillStyle='#fbf3f5';g.fillRect(PADX,y,W-2*PADX,bh);g.fillStyle='#8e1c3f';g.fillRect(ar?W-PADX-5:PADX,y,5,bh);
+  let yy=y+38;noteL.forEach(t=>{txt(t,ar?W-PADX-24:PADX+24,yy,'400 21px','#4a3a40',sA);yy+=32});y+=bh}
+ y+=48;thxL.forEach(t=>{txt(t,W/2,y,'500 22px','#8e1c3f','center');y+=34});
  return cv;
 }
+/* فاتورة نقد: انواصل مبلغها كله */
+const invCash=x=>(+x.paid||0)>=(+x.tot||0)-0.5;
+function invFoot(ar){return ar?{note:'تنبيه: نرجو فحص البضاعة والتأكد من مطابقتها للطلب بحضور المندوب حصراً، لضمان حقكم. حق الاسترجاع يسقط بمجرد مغادرة المندوب، والسهو والخطأ مرجوع للطرفين.',thx:'شكراً لثقتكم واختياركم '+S.biz+'، نتشرف بخدمتكم دائماً، ونتمنى لكم رزقاً مباركاً وتجارة موفقة إن شاء الله.'}
+ :{note:'Please check the goods against your order in the presence of our delivery agent only. Returns are not accepted once the agent has left. Errors and omissions excepted on both sides.',thx:'Thank you for trusting '+(S.bizEn||S.biz)+'. It is always our pleasure to serve you, and we wish you blessed and successful business.'}}
 async function invoicePdf(x){const cv=await invoiceCanvas(x);return canvasPdf(cv)}
+/* صورة الفاتورة JPEG، تنرسل ويا الرسالة بالمشاركة */
+async function invoiceJpg(x){const cv=await invoiceCanvas(x);return dataUrlBytes(cv.toDataURL('image/jpeg',0.92))}
 
 /* التقرير PDF: نقرا النصوص من الشاشة ونرسمها بنفسنا، صفحات A4 */
-function reportRows(el){const rows=[],T=n=>String(n&&n.textContent||'').replace(/\s+/g,' ').trim();
+function reportRows(el){const rows=[],T=n=>{if(!n)return '';const out=[],w=document.createTreeWalker(n,4);let t;while((t=w.nextNode()))out.push(t.nodeValue);return out.join(' ').replace(/\s+/g,' ').trim()};
  const walk=n=>{for(const c of n.children){const cl=c.classList;
   if(c.tagName==='H2'){rows.push({h:T(c)});continue}
   if(cl.contains('kpi')){rows.push({a:T(c.querySelector('span')),b:T(c.querySelector('b')),s:T(c.querySelector('small')),bold:1});continue}
   if(cl.contains('legend')){for(const r of c.children){const k=r.children;if(k.length>=2)rows.push({a:T(k[0]),b:T(k[k.length-1])})}continue}
-  if(cl.contains('it')){const nm=c.querySelector('.nm b')||c.querySelector('.nm'),sm=c.querySelector('.nm small'),rt=c.querySelector('.rt');rows.push({a:T(nm)||T(c),s:T(sm),b:rt?T(rt):''});continue}
+  if(cl.contains('it')){const nm=c.querySelector('.nm b')||c.querySelector('.nm'),sm=c.querySelector('.nm small'),rt=c.querySelector('.rt'),rb=rt&&rt.querySelector('b'),rs=rt&&rt.querySelector('small');rows.push({a:T(nm)||T(c),s:T(sm),b:rb?T(rb):rt?T(rt):'',bs:rb&&rs?T(rs):''});continue}
   if(cl.contains('note')||c.tagName==='P'){const t=T(c);if(t)rows.push({n:t});continue}
   if(cl.contains('seg')||cl.contains('chips')||c.tagName==='BUTTON')continue;
   walk(c)}};
@@ -248,13 +274,13 @@ async function reportPdf(el,title,sub){
  const fit=(t,font,w)=>{g.font=font+' '+F;t=String(t);if(g.measureText(t).width<=w)return t;while(t.length>1&&g.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
  page();
  txt(title,W-PAD,y+40,'700 38px','#8e1c3f','right');txt(sub,PAD,y+40,'400 22px','#7c5f6a','left');y+=64;g.fillStyle='#8e1c3f';g.fillRect(PAD,y,W-2*PAD,4);y+=20;
- for(const r of rows){const need=r.h?80:r.s?66:r.n?44:46;if(y+need>H-PAD)page();
+ for(const r of rows){const need=r.h?80:(r.s||r.bs)?66:r.n?44:46;if(y+need>H-PAD)page();
   if(r.h){y+=50;txt(r.h,W-PAD,y,'700 28px','#22161b','right');y+=14;g.fillStyle='#f0dbe2';g.fillRect(PAD,y,W-2*PAD,2);y+=6;continue}
   if(r.n){y+=34;txt(fit(r.n,'400 20px',W-2*PAD),W-PAD,y,'400 20px','#7c5f6a','right');continue}
   y+=36;const bw=Math.min(380,g.measureText(r.b||'').width+10);
-  txt(fit(r.b||'','600 24px',380),PAD,y,(r.bold?'700':'600')+' 24px','#22161b','left');
+  txt('\u200F'+fit(r.b||'','600 24px',380),PAD,y,(r.bold?'700':'600')+' 24px','#22161b','left');
   txt(fit(r.a,(r.bold?'600':'500')+' 24px',W-2*PAD-400),W-PAD,y,(r.bold?'600':'500')+' 24px','#22161b','right');
-  if(r.s){y+=28;txt(fit(r.s,'400 19px',W-2*PAD-400),W-PAD,y,'400 19px','#7c5f6a','right')}
+  if(r.s||r.bs){y+=28;if(r.s)txt(fit(r.s,'400 19px',W-2*PAD-400),W-PAD,y,'400 19px','#7c5f6a','right');if(r.bs)txt('\u200F'+fit(r.bs,'400 19px',380),PAD,y,'400 19px','#7c5f6a','left')}
   y+=10;g.fillStyle='#f5e8ec';g.fillRect(PAD,y,W-2*PAD,1)}
  pages.push(cvPage(cv));
  return jpegPdf(pages);
@@ -262,6 +288,7 @@ async function reportPdf(el,title,sub){
 
 /* مشاركة ملف بقائمة المشاركة مال الأندرويد، أو تنزيله */
 async function shareFile(bytes,name,mime,text){
+ if(AND){try{AND.shareFile(bytesB64(bytes),name,mime,text||'');return 'shared'}catch(e){}}
  const file=new File([bytes],name,{type:mime});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name,text:text||''});return 'shared'}catch(e){if(e&&e.name==='AbortError')return 'cancel';if(e&&e.name==='NotAllowedError')return 'tap'}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return 'download';

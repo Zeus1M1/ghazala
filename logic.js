@@ -2,6 +2,7 @@
 'use strict';
 const ICON={
 home:'M3 11l9-7 9 7M5 10v10h14V10',
+wallet:'M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 7l12-3v3M16 14h2',
 stock:'M4 7l8-4 8 4-8 4-8-4zM4 7v10l8 4 8-4V7M12 11v10',
 invoice:'M12 5v14M5 12h14',
 customers:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 010 7.5M22 21c0-3-2-5-4-5.6',

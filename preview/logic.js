@@ -2,6 +2,7 @@
 'use strict';
 const ICON={
 home:'M3 11l9-7 9 7M5 10v10h14V10',
+wallet:'M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 7l12-3v3M16 14h2',
 stock:'M4 7l8-4 8 4-8 4-8-4zM4 7v10l8 4 8-4V7M12 11v10',
 invoice:'M12 5v14M5 12h14',
 customers:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 010 7.5M22 21c0-3-2-5-4-5.6',
@@ -65,7 +66,17 @@ const tCbm=sh=>sh.lines.reduce((s,l)=>s+l.ctn*l.cbm,0);
 const costUsd=(x,sh)=>{const a=(+x.a||0)*(x.per==='cbm'?tCbm(sh):1);return x.cur==='USD'?a:x.cur==='CNY'?a/sh.cny:a/sh.iqd};
 const normK=k=>String(k??'').replace(/\s+/g,' ').trim();
 const known=cn=>{const n=normK(cn);return P.find(p=>p.k===cn||normK(p.k)===n||(p.alias||[]).some(a=>normK(a)===n))};
-const target=l=>l.to||(known(l.cn)||{}).k||l.cn;
+/* نفس الاسم الصيني لمواد مختلفة: كل اسم عربي يصير مادة لوحدها، مفتاحها "الصيني | العربي" */
+const cnGroup=cn=>{const n=normK(cn);return P.filter(p=>{const k=normK(p.k);return k===n||k.startsWith(n+' | ')})};
+const markDup=sh=>{const c={};(sh.lines||[]).forEach(l=>{const n=normK(l.cn);c[n]=(c[n]||0)+1});(sh.lines||[]).forEach(l=>{l.dup=c[normK(l.cn)]>1})};
+const ambig=l=>!!l.dup||P.some(p=>normK(p.k).startsWith(normK(l.cn)+' | '));
+const dupKey=l=>{const n=normK(l.cn),a=normK(l.ar);if(!a)return n+' | ?';const m=cnGroup(n).find(p=>normK(p.ar)===a);return m?m.k:n+' | '+a};
+/* كل سطر بالشيت مادة لوحده، حتى لو نفس الاسم أو نفس المادة بشحنة ثانية */
+const cnOf=k=>String(k??'').split(' | ')[0];
+const lineKey=(sh,j)=>normK(sh.lines[j].cn)+' | '+normK(sh.id)+'-'+(j+1);
+const prevOf=cn=>{const n=normK(cn);return P.filter(p=>normK(cnOf(p.k))===n||(p.alias||[]).some(a=>normK(a)===n))};
+const twinTag=p=>{if(!P.some(o=>o!==p&&normK(o.ar)===normK(p.ar)))return '';const b=(p.b||[])[0];return (b&&b.id?b.id+' · ':'')+f0(p.pc)+' بالكارتونة'};
+const target=l=>l.to||(ambig(l)?dupKey(l):((known(l.cn)||{}).k||l.cn));
 const catBy=id=>S.cats.find(c=>c.id===id);
 const rateOf=(sh,l)=>sh.mode==='cat'&&l.cat&&+(sh.cr||{})[l.cat]>0?+sh.cr[l.cat]:(+sh.costs[0].a||0);
 const comOf=sh=>sh.mode==='cat'||sh.com!=null?(+sh.com||0):0;
@@ -115,7 +126,7 @@ const liveI=()=>I.filter(x=>!x.void);
 const W_={m:['مادة','مادة وحدة','مادتين','مواد'],c:['زبون','زبون واحد','زبونين','زبائن'],i:['فاتورة','فاتورة وحدة','فاتورتين','فواتير'],k:['كارتونة','كارتونة وحدة','كارتونتين','كراتين']};
 const nW=(n,w)=>{n=Math.round(+n||0);const t=W_[w];return n===0?'ولا '+t[0]:n===1?t[1]:n===2?t[2]:n>=3&&n<=10?n+' '+t[3]:f0(n)+' '+t[0]};
 const nextNo=()=>'INV-'+String((+S.invSeq||0)+1).padStart(4,'0');
-const newInv=()=>({cu:C.findIndex(c=>!c.gone),lines:P.length?[{k:P[0].k,q:12}]:[],disc:0,paid:0,cur:'IQD',dl:{z:'',ctn:null,rate:null}});
+const newInv=()=>({cu:C.findIndex(c=>!c.gone),lines:[],disc:0,paid:0,cur:'IQD',dl:{z:'',ctn:null,rate:null}});
 
 /* ---------- الدفعات: كل شحنة دفعة منفصلة بكلفتها ---------- */
 const liveB=p=>(p.b||[]).filter(b=>b.q>0);
