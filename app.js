@@ -43,7 +43,7 @@ function home(){
  <div class="k2" style="${intro?'margin-top:10px':''}">
   <div class="card kpi hot"><span>قيمة البضاعة بالمخزن</span><b>${iqd(val)}</b><small>بالكلفة النهائية</small></div>
   <div class="card kpi"><span>ديون الزبائن</span><b>${iqd(owe)}</b><small>على ${nW(C.filter(c=>!c.gone&&c.bal>0).length,'c')}</small></div>
-  <div class="card kpi"><span>مبيعات ${monthName()}</span><b>${iqd(mon.reduce((s,x)=>s+x.tot,0))}</b><small>${nW(mon.length,'i')}</small></div>
+  <div class="card kpi"><span>مبيعات ${monthName()}</span><b>${iqd(mon.reduce((s,x)=>s+invGoods(x),0))}</b><small>${nW(mon.length,'i')}</small></div>
   <div class="card kpi ${lows.length?'warn':''}"><span>قربت تخلص</span><b>${nW(lows.length,'m')}</b><small>حسب حد كل مادة</small></div>
  </div>
  <button class="btn full" style="margin-top:10px" data-go="reports">${svg('chart')}التقارير</button>
@@ -193,7 +193,8 @@ function sumReport(row,pRow){
  const R0=perRange(rper,roff),inR=d=>d>=R0.a&&d<=R0.b,IV=liveI().filter(x=>inR(x.d));
  const byK={};IV.forEach(x=>x.lines.forEach(l=>{const o=byK[l.k]||(byK[l.k]={k:l.k,q:0,amt:0,c:0});o.q+=l.q;o.amt+=l.q*l.pr;o.c+=l.q*(l.c||0)}));
  const K=Object.values(byK),amt=K.reduce((s,o)=>s+o.amt,0),cogs=K.reduce((s,o)=>s+o.c,0),disc=IV.reduce((s,x)=>s+(+x.disc||0),0),goods=amt-disc,dlv=IV.reduce((s,x)=>s+dlTot(x.dl),0);
- const cash=IV.reduce((s,x)=>s+Math.min(+x.paid||0,x.tot),0),credit=IV.reduce((s,x)=>s+Math.max(0,x.tot-(+x.paid||0)),0);
+ /* التوصيل ما ينحسب: شركة التوصيل تاخذ أجرتها ويوصل الصافي */
+ const net0=x=>x.tot-dlTot(x.dl),cash=IV.reduce((s,x)=>s+Math.min(+x.paid||0,net0(x)),0),credit=IV.reduce((s,x)=>s+Math.max(0,net0(x)-(+x.paid||0)),0);
  const pays=PAY.filter(p=>p.cu>=0&&inR(p.d)).reduce((s,p)=>s+(+p.amt||0),0);
  const EXs=expL().filter(e=>inR(e.d)),exT=EXs.reduce((s,e)=>s+(+e.amt||0),0),byT={};EXs.forEach(e=>{byT[e.t]=(byT[e.t]||0)+(+e.amt||0)});
  const INs=incL().filter(e=>inR(e.d)),inT=INs.reduce((s,e)=>s+e.amt,0);
@@ -202,7 +203,7 @@ function sumReport(row,pRow){
  return `<div class="seg s3" role="group" aria-label="الفترة" style="margin:6px 0 8px"><button data-act="rper" data-v="d" class="${rper==='d'?'on':''}">يومي</button><button data-act="rper" data-v="w" class="${rper==='w'?'on':''}">أسبوعي</button><button data-act="rper" data-v="m" class="${rper==='m'?'on':''}">شهري</button></div>
  <div class="row sp" style="margin-bottom:10px"><button class="btn sm" data-act="rnav" data-v="-1" aria-label="الفترة السابقة">‹ قبل</button><b>${esc(R0.label)}</b><button class="btn sm" data-act="rnav" data-v="1" ${roff>=0?'disabled':''} aria-label="الفترة اللي بعدها">بعد ›</button></div>
  <div class="k2"><div class="card kpi ${net<0?'warn':'hot'}"><span>صافي الربح</span><b>${nz(net)}</b><small>بعد الكلفة والمصاريف والدخل الإضافي</small></div><div class="card kpi"><span>المبيعات</span><b>${iqd(goods)}</b><small>${nW(IV.length,'i')}</small></div></div>
- <h2>الربح</h2><div class="card"><div class="legend">${row('المبيعات',iqd(amt))}${disc?row('الخصومات','− '+iqd(disc)):''}${row('كلفة البضاعة المباعة','− '+iqd(cogs))}${row('ربح البيع',nz(gross))}${inT?row('دخل إضافي','+ '+iqd(inT)):''}${row('المصاريف','− '+iqd(exT))}${row('<b>صافي الربح</b>',nz(net))}</div>${dlv?`<p class="note" style="margin:8px 0 0">أجور التوصيل ${f0(dlv)} د.ع مو داخلة بالربح.</p>`:''}</div>
+ <h2>الربح</h2><div class="card"><div class="legend">${row('المبيعات',iqd(amt))}${disc?row('الخصومات','− '+iqd(disc)):''}${row('كلفة البضاعة المباعة','− '+iqd(cogs))}${row('ربح البيع',nz(gross))}${inT?row('دخل إضافي','+ '+iqd(inT)):''}${row('المصاريف','− '+iqd(exT))}${row('<b>صافي الربح</b>',nz(net))}</div>${dlv?`<p class="note" style="margin:8px 0 0">أجور التوصيل مو محسوبة بالتقارير، لأن شركة التوصيل تاخذها.</p>`:''}</div>
  <h2>الفلوس</h2><div class="card"><div class="legend">${row('واصل نقد من الفواتير',iqd(cash))}${row('دفعات من الزبائن',iqd(pays))}${inT?row('دخل إضافي',iqd(inT)):''}${row('المصاريف','− '+iqd(exT))}${row('<b>الصافي بالإيد</b>',nz(hand))}${row('دين جديد على الزبائن',iqd(credit))}</div></div>
  ${INs.length?`<h2>الدخل الإضافي</h2><div class="list">${INs.map(e=>`<div class="it"><div class="nm"><b>${esc(e.note||'دخل')}</b><small>${e.d}</small></div><b class="rt num" style="color:var(--ok)">${f0(e.amt)}</b></div>`).join('')}</div>`:''}
  <h2>المصاريف حسب النوع</h2>${EXs.length?`<div class="card"><div class="legend">${Object.entries(byT).sort((a,b)=>b[1]-a[1]).map(([t,v])=>row(esc(t),iqd(v))).join('')}</div></div>`:'<div class="card mut">ماكو مصاريف بهالفترة.</div>'}
@@ -419,7 +420,7 @@ function reports(){
  const byK={};IV.forEach(x=>x.lines.forEach(l=>{const o=byK[l.k]||(byK[l.k]={k:l.k,q:0,amt:0,c:0});o.q+=l.q;o.amt+=l.q*l.pr;o.c+=l.q*(l.c||0)}));
  const K=Object.values(byK),disc=IV.reduce((s,x)=>s+(+x.disc||0),0);
  const amt=K.reduce((s,o)=>s+o.amt,0),goods=amt-disc,cogs=K.reduce((s,o)=>s+o.c,0),dlv=IV.reduce((s,x)=>s+dlTot(x.dl),0);
- const tot=IV.reduce((s,x)=>s+x.tot,0),paid=IV.reduce((s,x)=>s+Math.min(x.paid,x.tot),0);
+ const tot=IV.reduce((s,x)=>s+x.tot-dlTot(x.dl),0),paid=IV.reduce((s,x)=>s+Math.min(x.paid,x.tot-dlTot(x.dl)),0);
  const secOf=k=>(prod(k)||{sec:0}).sec;
  const pRow=(k,right)=>{const p=prod(k)||{k,ar:k};return itemRow(p,right,prod(k)?'item':'')};
  let h=`<div class="chips" role="group" aria-label="نوع التقرير">${tabs.map(t=>`<button data-act="rp" data-v="${t[0]}" class="${rp===t[0]?'on':''}">${t[1]}</button>`).join('')}</div><div id="rpbody">`;
