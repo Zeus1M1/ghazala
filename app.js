@@ -47,7 +47,7 @@ function home(){
   <div class="card kpi ${lows.length?'warn':''}"><span>قربت تخلص</span><b>${nW(lows.length,'m')}</b><small>حسب حد كل مادة</small></div>
  </div>
  <button class="btn full" style="margin-top:10px" data-go="reports">${svg('chart')}التقارير</button>
- <div class="quick${EXPON?' q4':''}"><button data-go="invoice">${svg('doc')}فاتورة جديدة</button><button data-go="import">${svg('import')}استيراد شيت</button><button data-go="customers">${svg('pay')}استلام دفعة</button>${EXPON?`<button data-go="exp">${svg('wallet')}مصروف</button>`:''}</div>
+ <div class="quick${EXPON?' q4':''}"><button data-go="invoice">${svg('doc')}فاتورة جديدة</button><button data-go="import">${svg('import')}استيراد شيت</button><button data-go="customers">${svg('pay')}استلام دفعة</button>${EXPON?`<button data-go="exp">${svg('wallet')}مصاريف ودخل</button>`:''}</div>
  ${dr?`<button class="card it" style="margin-top:10px;border:1px solid var(--line)" data-go="import"><div class="nm"><b>شيت <span class="ltr">${esc(dr.id)}</span> بعده ما انحفظ</b><small>${nW(dr.lines.length,'m')}</small></div><span class="tag">كمّل</span></button>`:''}
  ${lows.length?`<h2>قربت تخلص</h2><div class="list">${lows.map(p=>itemRow(p,`<span class="tag w">${dz(p.stock)}</span>`,'item')).join('')}</div>`:''}
  ${I.length?`<h2>آخر الفواتير</h2><div class="list">${I.slice(0,4).map(invRow).join('')}</div>`:''}`];
@@ -163,9 +163,11 @@ const EXP_T0=['إيجار','رواتب','كهرباء ومولدة','نقل وت
 const expT=()=>Array.isArray(S.expT)&&S.expT.length?S.expT:EXP_T0;
 /* المصروف ينحفظ بجدول الدفعات برقم زبون -1، ونوعه أول الملاحظة. المحذوف مبلغه صفر */
 const EXSEP=' · ',EXDEL='[محذوف] ';
-const isExRow=p=>+p.cu===-1;
+const isExRow=p=>+p.cu===-1,isInRow=p=>+p.cu===-2;
+/* دخل إضافي: نفس الجدول برقم زبون -2، والملاحظة كلها له */
+const incL=()=>PAY.filter(p=>isInRow(p)&&(+p.amt||0)>0).map(p=>({id:p.id,d:p.d,note:String(p.note||''),amt:+p.amt}));
 const expL=()=>PAY.filter(p=>isExRow(p)&&(+p.amt||0)>0).map(p=>{const n=String(p.note||''),i=n.indexOf(EXSEP);return {id:p.id,d:p.d,t:i<0?n:n.slice(0,i),note:i<0?'':n.slice(i+EXSEP.length),amt:+p.amt}});
-let EX={t:'',amt:'',d:'',note:''},rper='d',roff=0;
+let EX={k:'',t:'',amt:'',d:'',note:''},rper='d',roff=0;
 function exRead(){[['amt','ex-amt'],['d','ex-d'],['note','ex-note']].forEach(([k,id])=>{const el=$(id);if(el)EX[k]=el.value})}
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const dShort=d=>d.getDate()+' '+MONTHS[d.getMonth()];
@@ -174,16 +176,18 @@ function perRange(kind,off){const d=new Date();d.setHours(12,0,0,0);
  if(kind==='w'){d.setDate(d.getDate()-(d.getDay()+1)%7+off*7);const e=new Date(d);e.setDate(e.getDate()+6);return {a:ymd(d),b:ymd(e),label:(off===0?'هالأسبوع · ':'')+dShort(d)+' لـ '+dShort(e)}}
  d.setDate(1);d.setMonth(d.getMonth()+off);const e=new Date(d.getFullYear(),d.getMonth()+1,0,12);return {a:ymd(d),b:ymd(e),label:MONTHS[d.getMonth()]+' '+d.getFullYear()}}
 function exp(){
- const T=expT();if(!EX.d)EX.d=today();if(!EX.t||!T.includes(EX.t))EX.t=T[0];
- const L=expL().slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0),mk=monthKey(),mon=L.filter(e=>e.d.startsWith(mk)),td=L.filter(e=>e.d===today()),sum=A=>A.reduce((s,e)=>s+(+e.amt||0),0);
- return ['المصاريف','','more',`<div class="card stack"><b>مصروف جديد</b>
-  <div class="chips" style="flex-wrap:wrap;overflow:visible" role="group" aria-label="نوع المصروف">${T.map(t=>`<button data-act="ext" data-v="${esc(t)}" class="${EX.t===t?'on':''}" aria-pressed="${EX.t===t}">${esc(t)}</button>`).join('')}</div>
+ const T=expT(),inc=EX.k==='i';if(!EX.d)EX.d=today();if(!EX.t||!T.includes(EX.t))EX.t=T[0];
+ const byD=A=>A.slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0),EXL=expL(),INL=incL(),mk=monthKey(),sum=A=>A.reduce((s,e)=>s+(+e.amt||0),0),mon=A=>A.filter(e=>e.d.startsWith(mk));
+ const L=byD([...EXL.map(e=>Object.assign({i:0},e)),...INL.map(e=>Object.assign({i:1},e))]);
+ return ['المصاريف والدخل','','more',`<div class="seg" role="group" aria-label="مصروف لو دخل" style="margin-bottom:10px"><button data-act="exk" data-v="" class="${inc?'':'on'}" aria-pressed="${!inc}">مصروف</button><button data-act="exk" data-v="i" class="${inc?'on':''}" aria-pressed="${inc}">دخل</button></div>
+ <div class="card stack"><b>${inc?'دخل جديد':'مصروف جديد'}</b>
+  ${inc?'<p class="note" style="margin:0">فلوس دخلت مو من المبيعات، مثل بيع كراتين فارغة أو مبلغ رجع من شركة الشحن.</p>':`<div class="chips" style="flex-wrap:wrap;overflow:visible" role="group" aria-label="نوع المصروف">${T.map(t=>`<button data-act="ext" data-v="${esc(t)}" class="${EX.t===t?'on':''}" aria-pressed="${EX.t===t}">${esc(t)}</button>`).join('')}</div>`}
   <div class="k2"><label>المبلغ (دينار)<input id="ex-amt" type="number" inputmode="numeric" step="1000" min="0" data-f="ex.amt" value="${esc(EX.amt)}"></label><label>التاريخ<input id="ex-d" type="date" data-f="ex.d" value="${esc(EX.d)}"></label></div>
-  <label>ملاحظة (اختياري)<input id="ex-note" data-f="ex.note" value="${esc(EX.note)}" placeholder="مثلاً: إيجار شهر 12"></label>
-  <button class="btn p full" data-act="exsave">حفظ المصروف</button>
-  <p class="note" style="margin:0">الأنواع تغيّرها من <a href="#rates">الإعدادات</a>.</p></div>
- <div class="k2" style="margin-top:12px"><div class="card kpi warn"><span>مصاريف ${monthName()}</span><b>${iqd(sum(mon))}</b><small>${mon.length} مصروف</small></div><div class="card kpi"><span>مصاريف اليوم</span><b>${iqd(sum(td))}</b><small>${td.length} مصروف</small></div></div>
- <h2>آخر المصاريف</h2><div class="list">${L.slice(0,40).map(e=>`<div class="it"><div class="nm" style="flex:1"><b>${esc(e.t)}</b><small>${e.d}${e.note?' · '+esc(e.note):''}</small></div><b class="num rt" style="color:var(--warn)">${f0(e.amt)}</b><button class="btn sm" style="margin-inline-start:8px" data-act="exdel" data-id="${esc(e.id)}" aria-label="حذف المصروف">حذف</button></div>`).join('')||'<div class="it mut">ماكو مصاريف بعد.</div>'}</div>`];
+  <label>${inc?'ملاحظة: منين إجت؟':'ملاحظة (اختياري)'}<input id="ex-note" data-f="ex.note" value="${esc(EX.note)}" placeholder="${inc?'مثلاً: بيع كراتين فارغة':'مثلاً: إيجار شهر 12'}"></label>
+  <button class="btn p full" data-act="exsave">${inc?'حفظ الدخل':'حفظ المصروف'}</button>
+  ${inc?'':'<p class="note" style="margin:0">الأنواع تغيّرها من <a href="#rates">الإعدادات</a>.</p>'}</div>
+ <div class="k2" style="margin-top:12px"><div class="card kpi warn"><span>مصاريف ${monthName()}</span><b>${iqd(sum(mon(EXL)))}</b><small>${mon(EXL).length} مصروف</small></div><div class="card kpi"><span>دخل إضافي ${monthName()}</span><b>${iqd(sum(mon(INL)))}</b><small>${mon(INL).length} مرة</small></div></div>
+ <h2>آخر الحركات</h2><div class="list">${L.slice(0,50).map(e=>`<div class="it"><div class="nm" style="flex:1"><b>${e.i?'دخل'+(e.note?' · '+esc(e.note):''):esc(e.t)}</b><small>${e.d}${!e.i&&e.note?' · '+esc(e.note):''}</small></div><b class="num rt" style="color:var(${e.i?'--ok':'--warn'})">${e.i?'+ ':''}${f0(e.amt)}</b><button class="btn sm" style="margin-inline-start:8px" data-act="exdel" data-id="${esc(e.id)}" aria-label="حذف">حذف</button></div>`).join('')||'<div class="it mut">ماكو حركات بعد.</div>'}</div>`];
 }
 function sumReport(row,pRow){
  const R0=perRange(rper,roff),inR=d=>d>=R0.a&&d<=R0.b,IV=liveI().filter(x=>inR(x.d));
@@ -192,13 +196,15 @@ function sumReport(row,pRow){
  const cash=IV.reduce((s,x)=>s+Math.min(+x.paid||0,x.tot),0),credit=IV.reduce((s,x)=>s+Math.max(0,x.tot-(+x.paid||0)),0);
  const pays=PAY.filter(p=>p.cu>=0&&inR(p.d)).reduce((s,p)=>s+(+p.amt||0),0);
  const EXs=expL().filter(e=>inR(e.d)),exT=EXs.reduce((s,e)=>s+(+e.amt||0),0),byT={};EXs.forEach(e=>{byT[e.t]=(byT[e.t]||0)+(+e.amt||0)});
- const gross=goods-cogs,net=gross-exT,hand=cash+pays-exT,top=K.slice().sort((a,b)=>b.amt-a.amt).slice(0,5);
+ const INs=incL().filter(e=>inR(e.d)),inT=INs.reduce((s,e)=>s+e.amt,0);
+ const gross=goods-cogs,net=gross+inT-exT,hand=cash+pays+inT-exT,top=K.slice().sort((a,b)=>b.amt-a.amt).slice(0,5);
  const nz=v=>v<0?'<span style="color:var(--warn)">− '+iqd(-v)+'</span>':iqd(v);
  return `<div class="seg s3" role="group" aria-label="الفترة" style="margin:6px 0 8px"><button data-act="rper" data-v="d" class="${rper==='d'?'on':''}">يومي</button><button data-act="rper" data-v="w" class="${rper==='w'?'on':''}">أسبوعي</button><button data-act="rper" data-v="m" class="${rper==='m'?'on':''}">شهري</button></div>
  <div class="row sp" style="margin-bottom:10px"><button class="btn sm" data-act="rnav" data-v="-1" aria-label="الفترة السابقة">‹ قبل</button><b>${esc(R0.label)}</b><button class="btn sm" data-act="rnav" data-v="1" ${roff>=0?'disabled':''} aria-label="الفترة اللي بعدها">بعد ›</button></div>
- <div class="k2"><div class="card kpi ${net<0?'warn':'hot'}"><span>صافي الربح</span><b>${nz(net)}</b><small>بعد الكلفة والمصاريف</small></div><div class="card kpi"><span>المبيعات</span><b>${iqd(goods)}</b><small>${nW(IV.length,'i')}</small></div></div>
- <h2>الربح</h2><div class="card"><div class="legend">${row('المبيعات',iqd(amt))}${disc?row('الخصومات','− '+iqd(disc)):''}${row('كلفة البضاعة المباعة','− '+iqd(cogs))}${row('ربح البيع',nz(gross))}${row('المصاريف','− '+iqd(exT))}${row('<b>صافي الربح</b>',nz(net))}</div>${dlv?`<p class="note" style="margin:8px 0 0">أجور التوصيل ${f0(dlv)} د.ع مو داخلة بالربح.</p>`:''}</div>
- <h2>الفلوس</h2><div class="card"><div class="legend">${row('واصل نقد من الفواتير',iqd(cash))}${row('دفعات من الزبائن',iqd(pays))}${row('المصاريف','− '+iqd(exT))}${row('<b>الصافي بالإيد</b>',nz(hand))}${row('دين جديد على الزبائن',iqd(credit))}</div></div>
+ <div class="k2"><div class="card kpi ${net<0?'warn':'hot'}"><span>صافي الربح</span><b>${nz(net)}</b><small>بعد الكلفة والمصاريف والدخل الإضافي</small></div><div class="card kpi"><span>المبيعات</span><b>${iqd(goods)}</b><small>${nW(IV.length,'i')}</small></div></div>
+ <h2>الربح</h2><div class="card"><div class="legend">${row('المبيعات',iqd(amt))}${disc?row('الخصومات','− '+iqd(disc)):''}${row('كلفة البضاعة المباعة','− '+iqd(cogs))}${row('ربح البيع',nz(gross))}${inT?row('دخل إضافي','+ '+iqd(inT)):''}${row('المصاريف','− '+iqd(exT))}${row('<b>صافي الربح</b>',nz(net))}</div>${dlv?`<p class="note" style="margin:8px 0 0">أجور التوصيل ${f0(dlv)} د.ع مو داخلة بالربح.</p>`:''}</div>
+ <h2>الفلوس</h2><div class="card"><div class="legend">${row('واصل نقد من الفواتير',iqd(cash))}${row('دفعات من الزبائن',iqd(pays))}${inT?row('دخل إضافي',iqd(inT)):''}${row('المصاريف','− '+iqd(exT))}${row('<b>الصافي بالإيد</b>',nz(hand))}${row('دين جديد على الزبائن',iqd(credit))}</div></div>
+ ${INs.length?`<h2>الدخل الإضافي</h2><div class="list">${INs.map(e=>`<div class="it"><div class="nm"><b>${esc(e.note||'دخل')}</b><small>${e.d}</small></div><b class="rt num" style="color:var(--ok)">${f0(e.amt)}</b></div>`).join('')}</div>`:''}
  <h2>المصاريف حسب النوع</h2>${EXs.length?`<div class="card"><div class="legend">${Object.entries(byT).sort((a,b)=>b[1]-a[1]).map(([t,v])=>row(esc(t),iqd(v))).join('')}</div></div>`:'<div class="card mut">ماكو مصاريف بهالفترة.</div>'}
  <h2>الأكثر مبيعاً</h2><div class="list">${top.map(o=>pRow(o.k,`<b>${dz(o.q)}</b><small class="mut">${f0(o.amt)} د.ع</small>`)).join('')||'<div class="it mut">ماكو مبيعات بهالفترة.</div>'}</div>`;
 }
@@ -275,7 +281,7 @@ function customers(){
 }
 
 function more(){
- const L=[['reports','chart','التقارير',EXPON?'يومي وأسبوعي وشهري، المبيعات والمصاريف والأرباح':'المخزن حسب القسم، المبيعات، الأرباح، الديون'],...(EXPON?[['exp','wallet','المصاريف','تسجيل المصاريف حسب أنواعها']]:[]),['import','import','استيراد شحنة','شيت الصين وملف أسعار الشحن'],['products','tag','المواد والأسعار','الكلفة النهائية وسعر البيع والربح'],['history','doc','الفواتير السابقة','كل الفواتير، وإرسالها مرة ثانية أو إلغاؤها'],['adjust','box','تالف أو ناقص أو زايد','تصحيح عدد المخزن'],['rates','gear','الإعدادات','الشحن والصرف والتوصيل والإشعارات والربط']];
+ const L=[['reports','chart','التقارير',EXPON?'يومي وأسبوعي وشهري، المبيعات والمصاريف والأرباح':'المخزن حسب القسم، المبيعات، الأرباح، الديون'],...(EXPON?[['exp','wallet','المصاريف والدخل','المصاريف حسب أنواعها، ودخل من غير المبيعات']]:[]),['import','import','استيراد شحنة','شيت الصين وملف أسعار الشحن'],['products','tag','المواد والأسعار','الكلفة النهائية وسعر البيع والربح'],['history','doc','الفواتير السابقة','كل الفواتير، وإرسالها مرة ثانية أو إلغاؤها'],['adjust','box','تالف أو ناقص أو زايد','تصحيح عدد المخزن'],['rates','gear','الإعدادات','الشحن والصرف والتوصيل والإشعارات والربط']];
  return ['المزيد','','',`<div class="list">${L.map(x=>`<button class="it" data-go="${x[0]}"><div class="row" style="gap:12px"><span style="color:var(--rouge)">${svg(x[1])}</span><div class="nm"><b>${x[2]}</b><small>${x[3]}</small></div></div><span class="mut">‹</span></button>`).join('')}</div>`];
 }
 
@@ -640,10 +646,12 @@ ph.addEventListener('click',async e=>{
  else if(a==='waretry'){if(W)sendWa(W.x)}
  else if(a==='waimg'){if(!W||!W.img)return;const t=waText(W.x);try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}const r=await shareFile(W.img,W.x.n+'.jpg','image/jpeg',t);if(r==='shared'){sheet='';W=null;draw()}else if(r==='download')toast('نزلت صورة الفاتورة والرسالة انتسخت. دزهن من الواتساب.');else if(r==='tap')toast('اضغط مرة ثانية.')}
  else if(a==='ext'){EX.t=b.dataset.v;exRead();draw()}
- else if(a==='exsave'){exRead();const n=Math.round(+EX.amt||0);if(!(n>0)){toast('اكتب مبلغ المصروف.');return}if(!EX.t){toast('اختار نوع المصروف.');return}
-  const nt=String(EX.note||'').trim(),r={id:uid(),d:EX.d||today(),cu:-1,amt:n,note:EX.t+(nt?EXSEP+nt:'')};PAY.push(r);commit([op.PAY(r)]);EX.amt='';EX.note='';draw();okFx('انحفظ المصروف')}
- else if(a==='exdel'){const r=PAY.find(p=>p.id===b.dataset.id&&isExRow(p));if(!r||!(+r.amt>0))return;const a0=r.amt,n0=r.note;r.amt=0;r.note=EXDEL+f0(a0)+EXSEP+n0;draw();
-  undoToast('انحذف مصروف '+f0(a0)+' د.ع.',()=>{r.amt=a0;r.note=n0;draw()},()=>commit([op.PAY(r)]))}
+ else if(a==='exsave'){exRead();const n=Math.round(+EX.amt||0);if(!(n>0)){toast('اكتب مبلغ المصروف.');return}if(EX.k!=='i'&&!EX.t){toast('اختار نوع المصروف.');return}
+  const nt=String(EX.note||'').trim(),inc=EX.k==='i';if(inc&&!nt){toast('اكتب ملاحظة: منين إجت الفلوس؟');return}
+  const r={id:uid(),d:EX.d||today(),cu:inc?-2:-1,amt:n,note:inc?nt:EX.t+(nt?EXSEP+nt:'')};PAY.push(r);commit([op.PAY(r)]);EX.amt='';EX.note='';draw();okFx(inc?'انحفظ الدخل':'انحفظ المصروف')}
+ else if(a==='exk'){exRead();EX.k=b.dataset.v;draw()}
+ else if(a==='exdel'){const r=PAY.find(p=>p.id===b.dataset.id&&(isExRow(p)||isInRow(p)));if(!r||!(+r.amt>0))return;const a0=r.amt,n0=r.note;r.amt=0;r.note=EXDEL+f0(a0)+EXSEP+n0;draw();
+  undoToast((isInRow(r)?'انحذف دخل ':'انحذف مصروف ')+f0(a0)+' د.ع.',()=>{r.amt=a0;r.note=n0;draw()},()=>commit([op.PAY(r)]))}
  else if(a==='etadd'){const el=$('et-new'),v=el&&el.value.trim();if(!v)return;const T=expT().slice();if(T.includes(v)){toast('هالنوع موجود.');return}T.push(v);S.expT=T;commit([op.S()]);draw()}
  else if(a==='etdel'){const T=expT().slice();if(T.length<=1){toast('لازم يبقى نوع واحد على الأقل.');return}const [g]=T.splice(+b.dataset.v,1);S.expT=T;if(EX.t===g)EX.t='';commit([op.S()]);draw();toast('انحذف نوع '+g+'. المصاريف القديمة بهالنوع تبقى.')}
  else if(a==='rper'){rper=b.dataset.v;roff=0;draw();countUp($('main'))}
