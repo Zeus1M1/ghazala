@@ -11,7 +11,7 @@ function parseRows(rows,file,fills,imgs){
  if(hi<0)throw new Error('ما لگيت عمود 品名 (اسم المادة) بالشيت.');
  const H=rows[hi].map(c=>String(c).trim());
  const f=t=>H.findIndex(t);
- const col={cn:f(h=>h.includes('品名')),no:f(h=>/^NO\./i.test(h)),ctn:f(h=>h.includes('件数')),pc:f(h=>h.includes('装箱数')),tq:f(h=>h.includes('总数量')),p:f(h=>h.includes('单价')),amt:f(h=>h.includes('总金额')),cbm:f(h=>/^CBM/i.test(h)),tcbm:f(h=>/^T\.?\s*CBM/i.test(h)),kg:f(h=>/^重量/.test(h)),tkg:f(h=>h.includes('总重量'))};
+ const col={cn:f(h=>h.includes('品名')),no:f(h=>/^NO\./i.test(h)||h.includes('货号')||h.includes('رقم النموذج')),ctn:f(h=>h.includes('件数')),pc:f(h=>h.includes('装箱数')),tq:f(h=>h.includes('总数量')),p:f(h=>h.includes('单价')),amt:f(h=>h.includes('总金额')),cbm:f(h=>/^CBM/i.test(h)),tcbm:f(h=>/^T\.?\s*CBM/i.test(h)),kg:f(h=>/^重量/.test(h)),tkg:f(h=>h.includes('总重量'))};
  const need={ctn:'件数 (الكراتين)',p:'单价 (السعر)'};
  const miss=Object.keys(need).filter(k=>col[k]<0).map(k=>need[k]);
  if(col.pc<0&&col.tq<0)miss.push('装箱数 (القطع بالكارتونة)');
