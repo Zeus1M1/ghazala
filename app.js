@@ -138,13 +138,14 @@ function holdDraft(){const LL=D.lines.filter(l=>prod(l.k)&&l.q>0);if(!LL.length)
 function stmt(){
  const c=C[stc];if(!c)return ['كشف حساب','','customers','<div class="card mut">ارجع للزبائن.</div>'];
  const ev=[];
- I.filter(x=>x.cu===stc&&!x.void).slice().reverse().forEach(x=>{ev.push({d:x.d,t:'فاتورة '+x.n,amt:+x.tot||0,n:x.n});if(+x.paid)ev.push({d:x.d,t:'واصل ويا فاتورة '+x.n,amt:-(+x.paid),n:x.n})});
+ I.filter(x=>x.cu===stc).slice().reverse().forEach(x=>{ev.push({d:x.d,t:'فاتورة '+x.n+(x.void?' (ملغية)':''),amt:+x.tot||0,n:x.n});if(+x.paid)ev.push({d:x.d,t:'واصل ويا فاتورة '+x.n,amt:-(+x.paid),n:x.n});
+  if(x.void){const mv=M.find(m=>m.why==='إلغاء فاتورة '+x.n);ev.push({d:(mv&&mv.d)||x.d,t:'إلغاء فاتورة '+x.n,amt:-((+x.tot||0)-(+x.paid||0)),n:x.n})}});
  PAY.filter(p=>p.cu===stc).forEach(p=>ev.push({d:p.d,t:'دفعة'+(p.note?' · '+p.note:''),amt:-(+p.amt||0)}));
  ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
  const open=(+c.bal||0)-ev.reduce((s,e)=>s+e.amt,0);if(Math.abs(open)>=1)ev.unshift({d:'',t:'حساب سابق قبل التطبيق',amt:open});
  let run=0;const rows=ev.map(e=>{run+=e.amt;const inner=`<div class="nm" style="flex:1"><b>${esc(e.t)}</b><small>${e.d||'—'}</small></div><div class="rt"><b class="num" style="color:${e.amt>0?'var(--warn)':'var(--ok)'}">${f0(Math.abs(e.amt))}</b><small class="mut">الرصيد ${run>0?f0(run)+' عليه':run<0?f0(-run)+' إله':'0'}</small></div>`;
   return e.n?`<button class="it" data-act="openinv" data-n="${esc(e.n)}">${inner}</button>`:`<div class="it">${inner}</div>`}).reverse().join('');
- const invT=ev.filter(e=>e.n&&e.amt>0).reduce((s,e)=>s+e.amt,0),payT=-ev.filter(e=>e.amt<0).reduce((s,e)=>s+e.amt,0);
+ const liveN=new Set(I.filter(x=>x.cu===stc&&!x.void).map(x=>x.n)),invT=I.filter(x=>liveN.has(x.n)).reduce((s,x)=>s+(+x.tot||0),0),payT=I.filter(x=>liveN.has(x.n)).reduce((s,x)=>s+(+x.paid||0),0)+PAY.filter(p=>p.cu===stc).reduce((s,p)=>s+(+p.amt||0),0);
  return ['كشف حساب',esc(c.ar),'customers',`<div id="stbody">
  <div class="k2"><div class="card kpi ${c.bal>0?'warn':''}"><span>الحساب هسه</span><b>${c.bal>0?iqd(c.bal):c.bal<0?iqd(-c.bal):'0 د.ع'}</b><small>${c.bal>0?'عليه':c.bal<0?'إله':'ما عليه شي'}</small></div><div class="card kpi"><span>الفواتير والواصل</span><b>${iqd(invT)}</b><small>واصل ${f0(payT)}</small></div></div>
  <h2>الحركات</h2>${rows?`<div class="list">${rows}</div><p class="note" style="margin:6px 2px 0">الأحدث فوك. الأحمر عليه، والأخضر واصل منه.</p>`:'<div class="card mut">ماكو حركات بعد.</div>'}</div>
