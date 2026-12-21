@@ -131,7 +131,18 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .sync:empty{display:none}
 header h1{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kpi b{font-size:clamp(15px,4.6vw,18px);overflow-wrap:anywhere}
-.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}.acts .btn{min-height:44px;padding:0 8px;font-size:14px;gap:6px}.acts .btn svg{width:18px;height:18px}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}.acts .btn{min-height:44px;padding:0 4px;font-size:13.5px;gap:4px}.acts .btn svg{width:16px;height:16px;flex:none}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:470px){.pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pcard{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.pcard.on{border-color:var(--rouge);box-shadow:0 0 0 2px light-dark(#8e1c3f22,#e46e8f33)}
+.pcard.out{opacity:.5}
+.pmain{border:0;background:none;padding:8px;display:grid;gap:2px;text-align:start;cursor:pointer;color:var(--ink);width:100%}
+.pmain .pic{width:100%;height:auto;aspect-ratio:1;border-radius:12px;margin-bottom:4px}.pmain span.pic svg{width:38%;height:38%}
+.pmain b{font-size:14.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pmain small{color:var(--mut);font-size:12.5px}
+.pst{margin:0 8px 8px;justify-content:space-between}.pst span{flex:1;text-align:center;font-weight:700;font-size:14px}.pst button{width:42px;min-height:40px}
+.heldbtn{justify-content:space-between;margin-bottom:10px;border-color:var(--rouge)}
 .lamt{font-size:17px;text-align:end}
 .btn.sm{min-height:40px;padding:0 12px;font-size:14px}
 .spin{display:block;width:34px;height:34px;margin:0 auto 12px;border-radius:99px;border:3px solid var(--line);border-top-color:var(--rouge);animation:sp 0.9s linear infinite}

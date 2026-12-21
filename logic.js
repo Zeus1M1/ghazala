@@ -115,7 +115,7 @@ const liveI=()=>I.filter(x=>!x.void);
 const W_={m:['مادة','مادة وحدة','مادتين','مواد'],c:['زبون','زبون واحد','زبونين','زبائن'],i:['فاتورة','فاتورة وحدة','فاتورتين','فواتير'],k:['كارتونة','كارتونة وحدة','كارتونتين','كراتين']};
 const nW=(n,w)=>{n=Math.round(+n||0);const t=W_[w];return n===0?'ولا '+t[0]:n===1?t[1]:n===2?t[2]:n>=3&&n<=10?n+' '+t[3]:f0(n)+' '+t[0]};
 const nextNo=()=>'INV-'+String((+S.invSeq||0)+1).padStart(4,'0');
-const newInv=()=>({cu:C.findIndex(c=>!c.gone),lines:P.length?[{k:P[0].k,q:12}]:[],disc:0,paid:0,cur:'IQD',dl:{z:'',ctn:null,rate:null}});
+const newInv=()=>({cu:C.findIndex(c=>!c.gone),lines:[],disc:0,paid:0,cur:'IQD',dl:{z:'',ctn:null,rate:null}});
 
 /* ---------- الدفعات: كل شحنة دفعة منفصلة بكلفتها ---------- */
 const liveB=p=>(p.b||[]).filter(b=>b.q>0);
