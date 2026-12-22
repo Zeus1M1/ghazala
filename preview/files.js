@@ -215,8 +215,8 @@ async function invoiceCanvas(x){
  const info=!!(c.area||c.ph),xtra=info?40:0;
  /* كليشة آخر الفاتورة: التنبيه بمربع، وبعده الشكر */
  const FT=invFoot(ar),FW=W-2*PADX-48,noteL=wrap(FT.note,'400 21px '+F,FW),thxL=wrap(FT.thx,'500 22px '+F,FW);
- const footH=40+noteL.length*32+36+22+thxL.length*34+10;
- const H=xtra+230+60+rows.reduce((s,r)=>s+r.h,0)+30+tot.length*44+80+footH;
+ const footH=40+noteL.length*32+36+22+thxL.length*34+10,SOCH=SOC.length?190:0;
+ const H=xtra+230+60+rows.reduce((s,r)=>s+r.h,0)+30+tot.length*44+80+footH+SOCH;
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction=ar?'rtl':'ltr';g.textBaseline='alphabetic';
  const txt=(t,xx,y,font,color,align)=>{g.font=font+' '+F;g.fillStyle=color||'#22161b';g.textAlign=align;g.fillText(String(t),xx,y)};
@@ -244,8 +244,25 @@ async function invoiceCanvas(x){
  y+=56;{const bh=noteL.length*32+28;g.fillStyle='#fbf3f5';g.fillRect(PADX,y,W-2*PADX,bh);g.fillStyle='#8e1c3f';g.fillRect(ar?W-PADX-5:PADX,y,5,bh);
   let yy=y+38;noteL.forEach(t=>{txt(t,ar?W-PADX-24:PADX+24,yy,'400 21px','#4a3a40',sA);yy+=32});y+=bh}
  y+=48;thxL.forEach(t=>{txt(t,W/2,y,'500 22px','#8e1c3f','center');y+=34});
+ /* حسابات المحل بالسوشيال: أيقونة، والحساب، واسم التطبيق */
+ if(SOC.length){y+=14;g.fillStyle='#f0dbe2';g.fillRect(PADX+60,y,W-2*PADX-120,2);
+  const cw=(W-2*PADX)/SOC.length,IS=48,y0=y+32;
+  SOC.forEach((s,i)=>{const cx0=ar?W-PADX-cw*(i+.5):PADX+cw*(i+.5);socIcon(g,s.k,cx0-IS/2,y0,IS);
+   const lat=/^[\x20-\x7e]+$/.test(s.h);g.direction=lat?'ltr':'rtl';txt(s.h,cx0,y0+IS+38,'600 24px','#22161b','center');
+   g.direction=ar?'rtl':'ltr';txt(ar?s.ar:s.en,cx0,y0+IS+70,'400 20px','#7c5f6a','center')})}
  return cv;
 }
+/* حسابات غزالة بيوتي: تطلع آخر كل فاتورة */
+const SOC=[{k:'ig',ar:'إنستغرام',en:'Instagram',h:'@ghazalabeauty9'},{k:'tg',ar:'تيليغرام',en:'Telegram',h:'@ghazalcoz'},{k:'fb',ar:'فيسبوك',en:'Facebook',h:'غزالة بيوتي'}];
+function socIcon(g,k,x,y,s){const rr=(a,b,w,h,r)=>{g.beginPath();g.moveTo(a+r,b);g.arcTo(a+w,b,a+w,b+h,r);g.arcTo(a+w,b+h,a,b+h,r);g.arcTo(a,b+h,a,b,r);g.arcTo(a,b,a+w,b,r);g.closePath()};
+ g.save();
+ if(k==='ig'){const gr=g.createLinearGradient(x,y+s,x+s,y);gr.addColorStop(0,'#f9a43c');gr.addColorStop(.5,'#e1306c');gr.addColorStop(1,'#833ab4');g.fillStyle=gr;rr(x,y,s,s,s*.26);g.fill();
+  g.strokeStyle='#fff';g.lineWidth=s*.075;rr(x+s*.2,y+s*.2,s*.6,s*.6,s*.17);g.stroke();g.beginPath();g.arc(x+s/2,y+s/2,s*.145,0,7);g.stroke();
+  g.fillStyle='#fff';g.beginPath();g.arc(x+s*.68,y+s*.32,s*.042,0,7);g.fill()}
+ else if(k==='tg'){g.fillStyle='#229ed9';g.beginPath();g.arc(x+s/2,y+s/2,s/2,0,7);g.fill();g.fillStyle='#fff';g.beginPath();
+  [[.2,.5],[.76,.28],[.67,.74],[.47,.6],[.4,.69],[.41,.56],[.64,.37],[.36,.53]].forEach(([a,b],j)=>j?g.lineTo(x+a*s,y+b*s):g.moveTo(x+a*s,y+b*s));g.closePath();g.fill()}
+ else{g.fillStyle='#1877f2';g.beginPath();g.arc(x+s/2,y+s/2,s/2,0,7);g.fill();g.fillStyle='#fff';g.direction='ltr';g.textAlign='center';g.font='700 '+Math.round(s*.78)+'px Arial,Helvetica,sans-serif';g.fillText('f',x+s*.54,y+s*.83)}
+ g.restore()}
 /* فاتورة نقد: انواصل مبلغها كله */
 const invCash=x=>(+x.paid||0)>=(+x.tot||0)-0.5;
 function invFoot(ar){return ar?{note:'تنبيه: نرجو فحص البضاعة والتأكد من مطابقتها للطلب بحضور المندوب حصراً، لضمان حقكم. حق الاسترجاع يسقط بمجرد مغادرة المندوب، والسهو والخطأ مرجوع للطرفين.',thx:'شكراً لثقتكم واختياركم '+S.biz+'، نتشرف بخدمتكم دائماً، ونتمنى لكم رزقاً مباركاً وتجارة موفقة إن شاء الله.'}

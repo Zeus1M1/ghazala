@@ -252,6 +252,7 @@ function invview(){
  const x=I.find(v=>v.n===selInv);if(!x)return ['الفاتورة','','history','<div class="card mut">الفاتورة مو موجودة.</div>'];
  const c=C[x.cu]||{ar:'—'},wn=waNum(c.ph);
  return ['فاتورة '+esc(x.n),esc(c.ar)+(x.void?' · ملغية':''),invBack,`${x.void?'<div class="banner">هالفاتورة ملغية. رجعت بضاعتها للمخزن وانشال مبلغها من حساب الزبون.</div>':''}${invHtml(x)}
+ ${PREVIEW?`<button class="btn full" style="margin-top:12px" data-act="invimg" data-n="${esc(x.n)}">شوف صورة الفاتورة</button>`:''}
  ${x.void?'':`<div class="dock"><button class="btn wa full" data-act="sendwa" data-n="${esc(x.n)}" ${wn?'':'disabled'}>${svg('share')}إرسال للزبون بالواتساب</button><div class="k2"><button class="btn" data-act="sharepdf" data-n="${esc(x.n)}">مشاركة PDF</button><button class="btn" style="color:var(--warn)" data-act="voidask" data-n="${esc(x.n)}">إلغاء الفاتورة</button></div></div>`}`];
 }
 
@@ -607,6 +608,7 @@ ph.addEventListener('click',async e=>{
  if(a==='close'){if(e.target===b||b.dataset.v==='x'||sheet==='zoom'){sheet='';W=null;ZOOM=null;FILE=null;draw()}}
  else if(a==='zoom'){const k=b.dataset.k,p=prod(k);ZOOM={src:BIG[k]||PH[k],title:p?p.ar:k,wait:!BIG[k]};sheet='zoom';draw();
   if(!BIG[k]&&CFG){try{const r=await api('photo',{k});if(r.big)BIG[k]=r.big}catch(err){}if(ZOOM&&sheet==='zoom'){ZOOM.src=BIG[k]||ZOOM.src;ZOOM.wait=false;draw()}}}
+ else if(a==='invimg'){const x=I.find(v=>v.n===b.dataset.n);if(!x)return;try{const cv=await invoiceCanvas(x);ZOOM={src:cv.toDataURL('image/jpeg',0.92),title:'فاتورة '+x.n};sheet='zoom';draw()}catch(err){toast('ما گدرت أسوي صورة الفاتورة.')}}
  else if(a==='zoomline'){const l=DR().lines[i];if(!l)return;ZOOM={src:l.big||l.img,title:l.ar||l.cn};sheet='zoom';draw()}
  else if(a==='sharefile'){if(FILE){const r=await shareFile(FILE.bytes,FILE.name,'application/pdf');if(r==='shared'){sheet='';FILE=null;draw()}else if(r==='download')toast('انحفظ الملف بالتنزيلات.')}}
  else if(a==='syncnow'){if(OUT.length)flush();else{await loadRemote();draw()}}
