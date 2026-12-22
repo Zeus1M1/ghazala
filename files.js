@@ -215,8 +215,8 @@ async function invoiceCanvas(x){
  const info=!!(c.area||c.ph),xtra=info?40:0;
  /* كليشة آخر الفاتورة: التنبيه بمربع، وبعده الشكر */
  const FT=invFoot(ar),FW=W-2*PADX-48,noteL=wrap(FT.note,'400 21px '+F,FW),thxL=wrap(FT.thx,'500 22px '+F,FW);
- const footH=40+noteL.length*32+36+22+thxL.length*34+10;
- const H=xtra+230+60+rows.reduce((s,r)=>s+r.h,0)+30+tot.length*44+80+footH;
+ const footH=40+noteL.length*32+36+22+thxL.length*34+10,SOCH=SOC.length?190:0;
+ const H=xtra+230+60+rows.reduce((s,r)=>s+r.h,0)+30+tot.length*44+80+footH+SOCH;
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction=ar?'rtl':'ltr';g.textBaseline='alphabetic';
  const txt=(t,xx,y,font,color,align)=>{g.font=font+' '+F;g.fillStyle=color||'#22161b';g.textAlign=align;g.fillText(String(t),xx,y)};
@@ -244,8 +244,26 @@ async function invoiceCanvas(x){
  y+=56;{const bh=noteL.length*32+28;g.fillStyle='#fbf3f5';g.fillRect(PADX,y,W-2*PADX,bh);g.fillStyle='#8e1c3f';g.fillRect(ar?W-PADX-5:PADX,y,5,bh);
   let yy=y+38;noteL.forEach(t=>{txt(t,ar?W-PADX-24:PADX+24,yy,'400 21px','#4a3a40',sA);yy+=32});y+=bh}
  y+=48;thxL.forEach(t=>{txt(t,W/2,y,'500 22px','#8e1c3f','center');y+=34});
+ /* حسابات المحل بالسوشيال: أيقونة، والحساب، واسم التطبيق */
+ if(SOC.length){y+=14;g.fillStyle='#f0dbe2';g.fillRect(PADX+60,y,W-2*PADX-120,2);
+  const cw=(W-2*PADX)/SOC.length,IS=48,y0=y+32;
+  SOC.forEach((s,i)=>{const cx0=ar?W-PADX-cw*(i+.5):PADX+cw*(i+.5);socIcon(g,s.k,cx0-IS/2,y0,IS);
+   const lat=/^[\x20-\x7e]+$/.test(s.h);g.direction=lat?'ltr':'rtl';txt(s.h,cx0,y0+IS+38,'600 24px','#22161b','center');
+   g.direction=ar?'rtl':'ltr';txt(ar?s.ar:s.en,cx0,y0+IS+70,'400 20px','#7c5f6a','center')})}
  return cv;
 }
+/* حسابات غزالة بيوتي: تطلع آخر كل فاتورة */
+const SOC=[{k:'ig',ar:'إنستغرام',en:'Instagram',h:'@ghazalabeauty9'},{k:'tg',ar:'تيليغرام',en:'Telegram',h:'@ghazalcoz'},{k:'fb',ar:'فيسبوك',en:'Facebook',h:'غزالة بيوتي'}];
+/* شكل أيقونة تيليغرام وفيسبوك (مربع 24×24) */
+const SOCP={tg:'M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z',
+ fb:'M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z'};
+function socIcon(g,k,x,y,s){const rr=(a,b,w,h,r)=>{g.beginPath();g.moveTo(a+r,b);g.arcTo(a+w,b,a+w,b+h,r);g.arcTo(a+w,b+h,a,b+h,r);g.arcTo(a,b+h,a,b,r);g.arcTo(a,b,a+w,b,r);g.closePath()};
+ g.save();
+ if(k==='ig'){const gr=g.createLinearGradient(x,y+s,x+s,y);gr.addColorStop(0,'#f9a43c');gr.addColorStop(.5,'#e1306c');gr.addColorStop(1,'#833ab4');g.fillStyle=gr;rr(x,y,s,s,s*.26);g.fill();
+  g.strokeStyle='#fff';g.lineWidth=s*.075;rr(x+s*.2,y+s*.2,s*.6,s*.6,s*.17);g.stroke();g.beginPath();g.arc(x+s/2,y+s/2,s*.145,0,7);g.stroke();
+  g.fillStyle='#fff';g.beginPath();g.arc(x+s*.68,y+s*.32,s*.042,0,7);g.fill()}
+ else{const P=SOCP[k];g.translate(x,y);g.scale(s/24,s/24);g.fillStyle=k==='tg'?'#229ed9':'#0866ff';g.fill(new Path2D(P),'evenodd')}
+ g.restore()}
 /* فاتورة نقد: انواصل مبلغها كله */
 const invCash=x=>(+x.paid||0)>=(+x.tot||0)-0.5;
 function invFoot(ar){return ar?{note:'تنبيه: نرجو فحص البضاعة والتأكد من مطابقتها للطلب بحضور المندوب حصراً، لضمان حقكم. حق الاسترجاع يسقط بمجرد مغادرة المندوب، والسهو والخطأ مرجوع للطرفين.',thx:'شكراً لثقتكم واختياركم '+S.biz+'، نتشرف بخدمتكم دائماً، ونتمنى لكم رزقاً مباركاً وتجارة موفقة إن شاء الله.'}
