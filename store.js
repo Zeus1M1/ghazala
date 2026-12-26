@@ -65,7 +65,8 @@ async function flush(){
   while(OUT.length){
    setSync('saving');
    const b=OUT[0];
-   const j=await api('save',{ops:b.ops});
+   /* rid: رقم الطلب. إذا النت انقطع بعد ما وصل الطلب، الإعادة ما تنكتب مرتين بالشيت */
+   const j=await api('save',{ops:b.ops,rid:b.id});
    REV=j.rev;OUT.shift();lsSet(LS.out,OUT);
   }
   setSync('ok');
