@@ -1,5 +1,10 @@
 /* غزالة بيوتي: الشاشات والأزرار. */
 'use strict';
+/* 5 طول الشاشة: متصفح الانستا والفيسبوك بالآيفون يحسب طول الشاشة غلط أول ما تنفتح، فالشريط يطلع بنصها.
+ نقيس الطول الحقيقي بأنفسنا، ونعيده كل ما تتغير الشاشة. */
+(()=>{const set=()=>{const h=Math.round(window.innerHeight||0);if(h>200)document.documentElement.style.setProperty('--apph',h+'px')};
+ set();addEventListener('resize',set);addEventListener('orientationchange',()=>setTimeout(set,300));addEventListener('pageshow',set);
+ [100,400,1000,2500].forEach(t=>setTimeout(set,t))})();
 let justSaved=false,payc=-1,cq='',BIG={},ZOOM=null,FILE=null,ci=-1,from='stock',sel='',selInv='',view='home',q='',step=1,sheet='',fsec=-1,addc=false,retInv=false,ec=-1,dc=-1,rp='stock',per='m',ipr='a',isec=-1,W=null,pendSheet='',busy='',adj={k:'',dir:-1,q:'',why:'تالف'},PDFC={},IMGC={};
 let invPick=true,iq='',stc=-1,invBack='history';
 const DR=()=>SH[ci];
