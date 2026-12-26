@@ -32,7 +32,7 @@ html,body{height:100%}
 body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 "IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif;overflow:hidden}
 button,input,select{font:inherit;color:inherit}
 .num,input[type=number],input[type=tel]{font-variant-numeric:tabular-nums}
-.wrap{height:100%;display:flex;flex-direction:column;align-items:center}
+.wrap{height:100%;height:100dvh;display:flex;flex-direction:column;align-items:center}
 .phone{width:100%;max-width:520px;flex:1;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 header{background:var(--head);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 14px;display:flex;align-items:center;gap:10px;min-height:64px;flex:none}
 header h1{font-size:21px;line-height:1.2;margin:0;font-weight:700;flex:1}
@@ -217,6 +217,28 @@ nav a.on svg{animation:tabpop .3s cubic-bezier(.2,1.5,.4,1)}
 .splash.end{opacity:0;transition:opacity .2s}
 .pvbar{background:var(--rouge);color:var(--onr);text-align:center;font-size:13.5px;font-weight:700;padding:6px 10px;flex:none}
 @media(prefers-reduced-motion:reduce){.splash,.splash .sl{transition:opacity .3s}.splash.go{clip-path:none;opacity:0}.scr.in-f,.scr.in-l,.scr.in-r,nav a.on svg,.okfx>div{animation:none}.sk{animation:none}nav .ind{transition:none}}
+
+/* 5 الموبايل: الشاشة بطول الشاشة الحقيقي، ولا شي يتحرك يمين ويسار، ونص الزر بسطر واحد */
+html,body{overflow-x:hidden}
+.phone,.scr{overflow-x:hidden;min-width:0}
+.btn{white-space:nowrap;min-width:0;max-width:100%}
+.k2>*,.quick>*,.acts>*{min-width:0}
+.k2 .btn,.dock .btn{overflow:hidden;padding-inline:10px}
+@media(max-width:380px){.btn{font-size:14.5px;gap:6px}.k2 .btn,.dock .btn{padding-inline:6px}.btn svg{width:18px;height:18px}.chips button{padding:0 12px}}
+@media(max-width:340px){.btn{font-size:13.5px}}
+.it .nm{min-width:0}.nm b,.nm small{overflow-wrap:anywhere}
+/* 2 زر ينتظر: دائرة تحميل بنفس اللحظة */
+.btn.wait,.sync.wait{pointer-events:none;opacity:.85}
+.btn.wait::after{content:"";flex:none;width:16px;height:16px;border-radius:99px;border:2px solid currentColor;border-top-color:transparent;animation:sp .8s linear infinite}
+/* 4 تنبيه النقص بالكلام */
+.pmain small.lw{color:var(--warn);font-weight:700}
+.note.lowmsg{margin:10px 0 0;color:var(--warn);font-weight:600}
+/* 6 الفحص التلقائي */
+a.banner{display:block;text-decoration:none;font-weight:600}
+.note.audit.ok{display:flex;align-items:center;gap:6px;margin:4px 2px 8px;color:var(--ok);font-size:13px}
+.note.audit.ok svg{width:16px;height:16px;flex:none}
+.card.audit.bad{border:1px solid var(--warn);color:var(--warn);margin:4px 0 10px}
+.card.audit.bad ul{margin:6px 0 0;padding-inline-start:20px;color:var(--ink);font-size:14px}
 </style>
 </head>
 <body>

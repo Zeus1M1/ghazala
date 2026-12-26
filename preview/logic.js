@@ -123,7 +123,7 @@ const dlTot=dl=>dl?(+dl.ctn||0)*(+dl.rate||0):0;
 const invGoods=x=>x.lines.reduce((s,l)=>s+l.q*l.pr,0)-(+x.disc||0);
 const liveI=()=>I.filter(x=>!x.void);
 /* العدد ويا الكلمة بالعربي: مادة وحدة، مادتين، 3 مواد، 11 مادة */
-const W_={m:['مادة','مادة وحدة','مادتين','مواد'],c:['زبون','زبون واحد','زبونين','زبائن'],i:['فاتورة','فاتورة وحدة','فاتورتين','فواتير'],k:['كارتونة','كارتونة وحدة','كارتونتين','كراتين']};
+const W_={m:['مادة','مادة وحدة','مادتين','مواد'],c:['زبون','زبون واحد','زبونين','زبائن'],i:['فاتورة','فاتورة وحدة','فاتورتين','فواتير'],k:['كارتونة','كارتونة وحدة','كارتونتين','كراتين'],n:['ملاحظة','ملاحظة وحدة','ملاحظتين','ملاحظات']};
 const nW=(n,w)=>{n=Math.round(+n||0);const t=W_[w];return n===0?'ولا '+t[0]:n===1?t[1]:n===2?t[2]:n>=3&&n<=10?n+' '+t[3]:f0(n)+' '+t[0]};
 const nextNo=()=>'INV-'+String((+S.invSeq||0)+1).padStart(4,'0');
 const newInv=()=>({cu:C.findIndex(c=>!c.gone),lines:[],disc:0,paid:0,cur:'IQD',dl:{z:'',ctn:null,rate:null}});
@@ -161,4 +161,32 @@ function checks(sh,ci){
    if(un.length)warn.push({t:`${un.length===1?'سطر واحد لونه':un.length+' سطور لونها'} مو من ألوان شركة الشحن (${[...new Set(un.map(l=>FAMN[fam(l.col)]))].join('، ')}): ${un.map(l=>{const p=known(l.cn);return p?p.ar:l.cn}).join('، ')}. اختار نوع شحنها بالخطوة 5.`})}
  L.forEach(l=>{if(/^[\d.]+$/.test(l.cn)&&!known(l.cn))warn.push({t:`المادة ${l.cn} ما عدها اسم بالشيت.${l.img?' صورتها تبين شنو هي.':''}`})});
  return {ok,warn};
+}
+
+/* ---------- المبيع والربح: حساب واحد لكل التقارير ---------- */
+/* كل سطر فاتورة: المبيع = العدد × سعر البيع، والكلفة = العدد × كلفة الدفعة اللي طلع منها */
+function soldBy(IV){const by={};(IV||[]).forEach(x=>(x.lines||[]).forEach(l=>{const o=by[l.k]||(by[l.k]={k:l.k,q:0,amt:0,c:0});o.q+=+l.q||0;o.amt+=(+l.q||0)*(+l.pr||0);o.c+=(+l.q||0)*(+l.c||0)}));return by}
+
+/* ---------- فحص تلقائي: الأرقام لازم تطلع نفسها بكل مكان ---------- */
+/* يرجع قائمة مشاكل بالكلام. فارغة يعني كلشي متطابق. */
+function audit(){
+ const bad=[],near=(a,b,t)=>Math.abs((+a||0)-(+b||0))<=(t==null?1:t),nm=k=>(prod(k)||{ar:k}).ar;
+ P.forEach(p=>{
+  if((+p.stock||0)<0)bad.push(`${p.ar}: المخزن بالسالب (${f0(p.stock)} قطعة).`);
+  if(p.b&&p.b.length){const sb=p.b.reduce((s,b)=>s+(+b.q||0),0);if(!near(sb,p.stock,0))bad.push(`${p.ar}: المخزن ${f0(p.stock)} قطعة، بس مجموع دفعاته ${f0(sb)}.`)}
+  if(!(p.sec>=0&&p.sec<S.secs.length))bad.push(`${p.ar}: ما إلها قسم، فما تطلع بتقارير الأقسام.`);
+ });
+ const IV=liveI();
+ IV.forEach(x=>{
+  const t=(x.lines||[]).reduce((s,l)=>s+l.q*l.pr,0)-(+x.disc||0)+dlTot(x.dl);
+  if(!near(t,x.tot))bad.push(`فاتورة ${x.n}: مجموعها ${f0(x.tot)}، بس موادها تطلع ${f0(t)}.`);
+  (x.lines||[]).forEach(l=>{if(l.parts&&l.parts.length){const q=l.parts.reduce((s,y)=>s+(+y.q||0),0);if(!near(q,l.q,0))bad.push(`فاتورة ${x.n}: ${nm(l.k)} مكتوب ${f0(l.q)} قطعة، بس طالع من الدفعات ${f0(q)}.`)}});
+ });
+ /* الربح من الفواتير وحدة وحدة، لازم يساوي ربح المواد ويساوي مجموع الأقسام */
+ const byInv=IV.reduce((s,x)=>s+(x.lines||[]).reduce((a,l)=>a+l.q*(l.pr-(l.c||0)),0),0);
+ const K=soldBy(IV),byItem=Object.values(K).reduce((s,o)=>s+o.amt-o.c,0);
+ const bySec=S.secs.reduce((s,_,i)=>s+P.filter(p=>p.sec===i).reduce((a,p)=>a+(K[p.k]?K[p.k].amt-K[p.k].c:0),0),0);
+ if(!near(byInv,byItem))bad.push(`الربح من الفواتير ${f0(byInv)}، بس من المواد ${f0(byItem)}.`);
+ if(!near(byItem,bySec)){const gone=Object.keys(K).filter(k=>!prod(k));bad.push(gone.length?`ربح ${f0(byItem-bySec)} د.ع من ${nW(gone.length,'m')} انحذفت، فيطلع بتقرير الأرباح بس مو بالمخزن وكل مادة.`:`ربح الأقسام ${f0(bySec)}، بس الربح كله ${f0(byItem)}.`)}
+ return bad;
 }
