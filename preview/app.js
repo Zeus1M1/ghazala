@@ -1,10 +1,5 @@
 /* غزالة بيوتي: الشاشات والأزرار. */
 'use strict';
-/* 5 طول الشاشة: متصفح الانستا والفيسبوك بالآيفون يحسب طول الشاشة غلط أول ما تنفتح، فالشريط يطلع بنصها.
- نقيس الطول الحقيقي بأنفسنا، ونعيده كل ما تتغير الشاشة. */
-(()=>{const set=()=>{const h=Math.round(window.innerHeight||0);if(h>200)document.documentElement.style.setProperty('--apph',h+'px')};
- set();addEventListener('resize',set);addEventListener('orientationchange',()=>setTimeout(set,300));addEventListener('pageshow',set);
- [100,400,1000,2500].forEach(t=>setTimeout(set,t))})();
 let justSaved=false,payc=-1,cq='',BIG={},ZOOM=null,FILE=null,ci=-1,from='stock',sel='',selInv='',view='home',q='',step=1,sheet='',fsec=-1,addc=false,retInv=false,ec=-1,dc=-1,rp='stock',per='m',ipr='a',isec=-1,W=null,pendSheet='',busy='',adj={k:'',dir:-1,q:'',why:'تالف'},PDFC={},IMGC={};
 let invPick=true,iq='',stc=-1,invBack='history';
 const DR=()=>SH[ci];
@@ -955,7 +950,7 @@ async function start(){
  const c0=readConnectHash();
  loadLocal();
  const j=SH.findIndex(x=>!x.saved);ci=j>=0?j:SH.length-1;
- if(PREVIEW){const b=document.createElement('div');b.className='pvbar';b.textContent='نسخة تجريبية ببيانات وهمية · التطبيق الأصلي ما يتأثر';$('phone').insertBefore(b,$('main'))}
+ if(PREVIEW){const b=document.createElement('div');b.className='pvbar';b.textContent='نسخة تجريبية ببيانات وهمية · التطبيق الأصلي ما يتأثر · تحديث 3';$('phone').insertBefore(b,$('main'))}
  else if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  route();setTimeout(splashOut,PREVIEW?900:450);if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
  if(CFG){const ok=await loadRemote();if(PREVIEW&&ok&&!PAY.some(isExRow)){const e=(n,t,a,no)=>({id:uid(),d:daysAgo(n),cu:-1,amt:a,note:t+(no?EXSEP+no:'')});PAY.push(e(0,'أكل وشرب',15000,'غدا'),e(0,'نقل وتوصيل',25000,'كيا للشورجة'),e(1,'كهرباء ومولدة',60000,'اشتراك المولدة'),e(2,'نقل وتوصيل',20000),e(4,'أكل وشرب',12000),e(9,'رواتب',400000,'راتب العامل'),e(20,'إيجار',750000,'إيجار المخزن'));saveLocal()}if(ok&&loadedOnce){try{const nf=splitMerged();if(nf)toast('صلّحت مواد كانت منجمعة بمادة وحدة لأن اسمها الصيني نفسه. صارت '+nW(nf,'m')+' منفصلة.')}catch(e){}try{const n2=splitLines();if(n2)toast('فصلت أسطر كانت منجمعة بمادة وحدة. هسه كل سطر بالشيت مادة لوحده.')}catch(e){}}if(PV_WAIT){PV_WAIT=false;$('main').classList.add('in-f');countUp($('main'))}const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
