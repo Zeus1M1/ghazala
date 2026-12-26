@@ -561,7 +561,16 @@ function waText(x){const c=C[x.cu]||{ar:''},en=(x.lang||'ar')!=='ar',m=v=>money(
   :[`مرحبا ${c.ar}،`,`فاتورتك من ${S.biz}: ${x.n}`,`التاريخ: ${x.d}`,`المجموع: ${m(x.tot)}${x.dl&&dlTot(x.dl)?' (منها توصيل '+m(dlTot(x.dl))+')':''}`,`الواصل: ${m(paid)}`,`الباقي من الفاتورة: ${m(Math.max(0,x.tot-paid))}`,`مجموع حسابك: ${m(Math.abs(all))}${all<0?' لك':''}`,`شكراً لتعاملك ويانا`].filter(Boolean).join('\n')}
 
 function setCu(i){D.cu=i;if(!D.dl)D.dl={z:'',ctn:null,rate:null};if(D.dl.z){D.dl.z=C[i].z||'b';D.dl.rate=null}}
-function go(v){if(location.hash==='#'+v)route();else location.hash=v}
+/* سجل الشاشات: سحبة الرجوع بالآيفون (أو زر الرجوع بالأندرويد) ترجع للشاشة اللي قبلها بالتطبيق.
+ زر الرجوع اللي فوق يرجع بنفس السجل، حتى السحبة بعده ما ترجعك للشاشة اللي طلعت منها. */
+const NAV=[];
+const navKey=()=>location.hash.slice(1).split(/[?&=]/)[0]||'home';
+function navNote(){const k=navKey();if(NAV.length>1&&NAV[NAV.length-2]===k){NAV.pop();return true}if(NAV[NAV.length-1]!==k)NAV.push(k);return false}
+function go(v){
+ if(location.hash==='#'+v){route();return}
+ if(goBack){if(NAV.length>1&&NAV[NAV.length-2]===v){history.back();return}
+  history.replaceState(null,'',location.pathname+location.search+'#'+v);NAV[NAV.length-1]=v;route();return}
+ location.hash=v}
 function route(){const pv=view,pSub=$('phone').classList.contains('sub'),gb=goBack;goBack=false;const h=location.hash.slice(1).split(/[?&=]/)[0];view=R[h]?h:'home';if(!CFG&&view!=='connect')view='connect';sheet=pendSheet;pendSheet='';if(view!=='import')justSaved=false;if(view==='invoice'&&pv!=='invoice'&&pv!=='preview')invPick=true;if(view==='invview'&&pv!=='stmt')invBack='history';if(view!=='customers'){addc=false;retInv=false;ec=-1;dc=-1;payc=-1}draw();const mn=$('main');mn.scrollTop=0;
  if(pv!==view){const nSub=$('phone').classList.contains('sub'),c=gb||(pSub&&!nSub)?'in-r':nSub?'in-l':'in-f';mn.classList.remove('in-f','in-l','in-r');void mn.offsetWidth;mn.classList.add(c);countUp(mn)}}
 
@@ -852,7 +861,7 @@ ph.addEventListener('change',async e=>{
 });
 ph.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id&&t.id.startsWith('pay')){e.preventDefault();const b=t.parentNode.querySelector('[data-act="pay"]');if(b)b.click()}});
 ph.addEventListener('input',e=>{const id=e.target.id;if(id==='q'||id==='cq'||id==='iq'){if(id==='q')q=e.target.value;else if(id==='iq')iq=e.target.value;else cq=e.target.value;const v=e.target.value;draw();const el=$(id);if(el){el.focus();el.setSelectionRange(v.length,v.length)}}});
-addEventListener('hashchange',async()=>{const c=readConnectHash();if(c===false){toast('رابط الربط ناقص. انسخه كله مرة ثانية.');return}if(c){route();if(await loadRemote()){toast('انربط بالشيت.');draw()}return}route()});
+addEventListener('hashchange',async()=>{if(navNote())goBack=true;const c=readConnectHash();if(c===false){toast('رابط الربط ناقص. انسخه كله مرة ثانية.');return}if(c){route();if(await loadRemote()){toast('انربط بالشيت.');draw()}return}route()});
 
 async function importFile(file){
  ensureDraft();if(DR().saved){SH.push(newDraft());ci=SH.length-1}
@@ -950,9 +959,9 @@ async function start(){
  const c0=readConnectHash();
  loadLocal();
  const j=SH.findIndex(x=>!x.saved);ci=j>=0?j:SH.length-1;
- if(PREVIEW){const b=document.createElement('div');b.className='pvbar';b.textContent='نسخة تجريبية ببيانات وهمية · التطبيق الأصلي ما يتأثر · تحديث 3';$('phone').insertBefore(b,$('main'))}
+ if(PREVIEW){const b=document.createElement('div');b.className='pvbar';b.textContent='نسخة تجريبية ببيانات وهمية · التطبيق الأصلي ما يتأثر · تحديث 4';$('phone').insertBefore(b,$('main'))}
  else if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
- route();setTimeout(splashOut,PREVIEW?900:450);if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
+ navNote();route();setTimeout(splashOut,PREVIEW?900:450);if(c0===false)toast('رابط الربط ناقص. انسخه كله مرة ثانية.');
  if(CFG){const ok=await loadRemote();if(PREVIEW&&ok&&!PAY.some(isExRow)){const e=(n,t,a,no)=>({id:uid(),d:daysAgo(n),cu:-1,amt:a,note:t+(no?EXSEP+no:'')});PAY.push(e(0,'أكل وشرب',15000,'غدا'),e(0,'نقل وتوصيل',25000,'كيا للشورجة'),e(1,'كهرباء ومولدة',60000,'اشتراك المولدة'),e(2,'نقل وتوصيل',20000),e(4,'أكل وشرب',12000),e(9,'رواتب',400000,'راتب العامل'),e(20,'إيجار',750000,'إيجار المخزن'));saveLocal()}if(ok&&loadedOnce){try{const nf=splitMerged();if(nf)toast('صلّحت مواد كانت منجمعة بمادة وحدة لأن اسمها الصيني نفسه. صارت '+nW(nf,'m')+' منفصلة.')}catch(e){}try{const n2=splitLines();if(n2)toast('فصلت أسطر كانت منجمعة بمادة وحدة. هسه كل سطر بالشيت مادة لوحده.')}catch(e){}}if(PV_WAIT){PV_WAIT=false;$('main').classList.add('in-f');countUp($('main'))}const jj=SH.findIndex(x=>!x.saved);ci=jj>=0?jj:SH.length-1;draw();flush()}
  takeShared();
  checkApk();
