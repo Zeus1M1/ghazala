@@ -8,7 +8,7 @@ const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[
 loadScript.done={};
 
 /* ---------- شيت المورّد ---------- */
-function parseRows(rows,file,fills,imgs){
+function parseRows(rows,file,fills,imgs,merges){
  const hi=rows.findIndex(r=>r.some(c=>String(c).includes('品名')));
  if(hi<0)throw new Error('ما لگيت عمود 品名 (اسم المادة) بالشيت.');
  const H=rows[hi].map(c=>String(c).trim());
@@ -19,13 +19,18 @@ function parseRows(rows,file,fills,imgs){
  if(col.pc<0&&col.tq<0)miss.push('装箱数 (القطع بالكارتونة)');
  if(miss.length)throw new Error('ناقص بالشيت: '+miss.join('، '));
  const g=(r,k)=>col[k]<0?'':r[col[k]];
+ /* 9 عدد الكراتين مدموج على كم سطر (كارتونة بيها أكثر من مادة): الكراتين تتوزع على السطور حسب قطع كل سطر */
+ const share={};(merges||[]).forEach(m=>{if(col.ctn<0||m.s.c>col.ctn||m.e.c<col.ctn||m.e.r<=m.s.r)return;const R=[];for(let r=m.s.r;r<=m.e.r;r++)if(r>hi)R.push(r);if(R.length<2)return;
+  const N=num((rows[m.s.r]||[])[col.ctn]);if(!(N>0))return;const q=R.map(r=>num(g(rows[r]||[],'tq'))||num(g(rows[r]||[],'pc'))*N);const tq=q.reduce((s,x)=>s+x,0);
+  const top=rows[m.s.r]||[];R.forEach((r,j)=>{share[r]={ctn:tq>0?N*q[j]/tq:N/R.length,tq:q[j],cbm:num(g(top,'cbm')),kg:num(g(top,'kg'))}})});
  const lines=[];let totals=null;
  rows.slice(hi+1).forEach((r,j)=>{
-  const cn=String(g(r,'cn')??'').replace(/\s+/g,' ').trim().replace(/\.0$/,''),ctn=num(g(r,'ctn')),p=num(g(r,'p'));
+  const sm=share[hi+1+j];
+  const cn=String(g(r,'cn')??'').replace(/\s+/g,' ').trim().replace(/\.0$/,''),ctn=sm?sm.ctn:num(g(r,'ctn')),p=num(g(r,'p'));
   if(!cn&&!p){if(ctn>0)totals={ctn,amt:num(g(r,'amt')),cbm:num(g(r,'tcbm')),kg:num(g(r,'tkg'))};return}
   if(!ctn)return;
-  const pc=num(g(r,'pc'))||Math.round(num(g(r,'tq'))/ctn);
-  const l=ln(cn||('بدون اسم '+(lines.length+1)),String(g(r,'no')??''),ctn,pc,p,num(g(r,'cbm')),num(g(r,'kg')));
+  const pc=sm&&sm.tq?sm.tq/ctn:num(g(r,'pc'))||Math.round(num(g(r,'tq'))/ctn);
+  const l=ln(cn||('بدون اسم '+(lines.length+1)),String(g(r,'no')??''),ctn,pc,p,num(g(r,'cbm'))||(sm?sm.cbm:0),num(g(r,'kg'))||(sm?sm.kg:0));
   const ri=hi+1+j;
   l.col=(fills&&fills[ri])||'';l.cat=autoCat(l.col);
   const im=imgs&&imgs[ri];l.img=im?im.t:'';l.big=im?im.b:'';
@@ -110,7 +115,7 @@ async function readXlsx(file){
  const R=XLSX.utils.decode_range(ws['!ref']||'A1');
  const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:true});
  const imgs=await xlsxImages(u,R.s.r);
- return parseRows(rows,file.name,rowFills(ws),imgs);
+ return parseRows(rows,file.name,rowFills(ws),imgs,(ws['!merges']||[]).map(m=>({s:{r:m.s.r-R.s.r,c:m.s.c-R.s.c},e:{r:m.e.r-R.s.r,c:m.e.c-R.s.c}})));
 }
 
 /* ---------- ملف الـPDF مال شركة الشحن ---------- */
@@ -196,7 +201,7 @@ async function invoiceCanvas(x){
  try{await document.fonts.load('600 26px "IBM Plex Sans Arabic"');await document.fonts.load('400 22px "IBM Plex Sans Arabic"')}catch(e){}
  const T=ar?{t:'فاتورة',d:'التاريخ',to:'الزبون',it:'المادة',q:'العدد',p:'سعر الدرزن',a:'المبلغ',sub:'المجموع',disc:'الخصم',dl:'التوصيل',ctn:'كارتونة',net:'الصافي',paid:'الواصل',rest:'الباقي',prev:'الحساب السابق',all:'مجموع الحساب',pcs:'قطعة',cr:'له'}
   :{t:'Invoice',d:'Date',to:'Customer',it:'Item',q:'Qty',p:'Price / dz',a:'Amount',sub:'Subtotal',disc:'Discount',dl:'Delivery',ctn:'ctn',net:'Total',paid:'Paid now',rest:'Left to pay',prev:'Earlier balance',all:'Total balance',pcs:'pcs',cr:'credit'};
- const bare=n=>money(n,cu,en).replace(/ (د\.ع|IQD)$/,'');
+ const bare=n=>money(n,cu,en,x.rate).replace(/ (د\.ع|IQD)$/,'');
  const W=1000,PADX=48,F='"IBM Plex Sans Arabic",Tahoma,sans-serif';
  const sub=x.lines.reduce((s,l)=>s+l.q*l.pr,0),dlv=dlTot(x.dl),net=sub-(+x.disc||0)+dlv,paid=+x.paid||0,rest=Math.max(0,net-paid),prev=x.prev!=null?+x.prev:0,all=prev+net-paid;
  /* الأعمدة بالترتيب المنطقي: المادة، العدد، السعر، المبلغ. العربي من اليمين */
@@ -208,10 +213,10 @@ async function invoiceCanvas(x){
  const NUMW=40,PICW=76,IMGS={};
  await Promise.all(x.lines.map(l=>PH[l.k]&&!IMGS[l.k]?new Promise(res=>{const im=new Image();im.onload=()=>{IMGS[l.k]=im;res()};im.onerror=()=>res();im.src=PH[l.k];setTimeout(res,3000)}):null));
  const rows=x.lines.map(l=>{const p=prod(l.k)||{ar:l.k,en:''};const nm=ar?p.ar:(p.en||p.ar);const L=wrap(nm,'500 24px '+F,colsW[0]-16-NUMW-PICW-12);return {l,L,h:Math.max(L.length*32+12,PICW)+24}});
- const tot=[[T.sub,money(sub,cu,en)]];if(+x.disc)tot.push([T.disc,money(x.disc,cu,en)]);if(x.dl&&dlv)tot.push([T.dl+'  ('+x.dl.ctn+' '+T.ctn+' × '+bare(x.dl.rate)+')',money(dlv,cu,en)]);
+ const tot=[[T.sub,money(sub,cu,en,x.rate)]];if(+x.disc)tot.push([T.disc,money(x.disc,cu,en,x.rate)]);if(x.dl&&dlv)tot.push([T.dl+'  ('+x.dl.ctn+' '+T.ctn+' × '+bare(x.dl.rate)+')',money(dlv,cu,en,x.rate)]);
  /* نقد: بس مبلغ الطلب. دين: الواصل والباقي والحساب */
- if(invCash(x)){if(tot.length===1)tot.length=0;tot.push([tot.length?(ar?'المجموع الكلي':'Total'):(ar?'المجموع':'Total'),money(net,cu,en),1])}
- else tot.push([T.net,money(net,cu,en),1],[T.paid,money(paid,cu,en)],[T.rest,money(rest,cu,en)],[T.prev,money(prev,cu,en)],[T.all,money(Math.abs(all),cu,en)+(all<0?' '+T.cr:''),1]);
+ if(invCash(x)){if(tot.length===1)tot.length=0;tot.push([tot.length?(ar?'المجموع الكلي':'Total'):(ar?'المجموع':'Total'),money(net,cu,en,x.rate),1])}
+ else tot.push([T.net,money(net,cu,en,x.rate),1],[T.paid,money(paid,cu,en,x.rate)],[T.rest,money(rest,cu,en,x.rate)],[T.prev,money(prev,cu,en,x.rate)],[T.all,money(Math.abs(all),cu,en,x.rate)+(all<0?' '+T.cr:''),1]);
  const info=!!(c.area||c.ph),xtra=info?40:0;
  /* كليشة آخر الفاتورة: التنبيه بمربع، وبعده الشكر */
  const FT=invFoot(ar),FW=W-2*PADX-48,noteL=wrap(FT.note,'400 21px '+F,FW),thxL=wrap(FT.thx,'500 22px '+F,FW);

@@ -61,7 +61,7 @@ const todayLong=()=>{const d=new Date();return DAYS[d.getDay()]+'، '+d.getDate(
 
 /* ---------- الكلفة ---------- */
 const SPLIT={value:'حسب القيمة',weight:'حسب الوزن',cbm:'حسب الحجم'};
-const qty=l=>l.ctn*l.pc;
+const qty=l=>Math.round(l.ctn*l.pc*1000)/1000; /* الكارتونة المشتركة بين مادتين تطلع كسور، فالعدد يتقرب */
 const tCbm=sh=>sh.lines.reduce((s,l)=>s+l.ctn*l.cbm,0);
 const costUsd=(x,sh)=>{const a=(+x.a||0)*(x.per==='cbm'?tCbm(sh):1);return x.cur==='USD'?a:x.cur==='CNY'?a/sh.cny:a/sh.iqd};
 const normK=k=>String(k??'').replace(/\s+/g,' ').trim();
@@ -118,12 +118,15 @@ const waShow=d=>d.startsWith('964')?'+964 '+d.slice(3,6)+' '+d.slice(6,9)+' '+d.
 const minOf=p=>p.minDz!=null&&p.minDz!==''?(+p.minDz)*12:p.pc*S.lowCtn;
 const low=p=>p.stock<minOf(p);
 const ctnTxt=p=>{if(!p.pc)return '';const c=Math.floor(p.stock/p.pc),r=p.stock%p.pc;return c+' كارتونة'+(r?' و '+f0(r)+' قطعة':'')};
-const money=(n,cur,en)=>cur==='USD'?'$'+(n/S.iqd).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):f0(n)+(en?' IQD':' د.ع');
+/* 7 الدولار بسعر صرف الفاتورة نفسها، مو بالسعر الحالي */
+const money=(n,cur,en,r)=>cur==='USD'?'$'+(n/(+r>0?+r:S.iqd)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):f0(n)+(en?' IQD':' د.ع');
 const dlTot=dl=>dl?(+dl.ctn||0)*(+dl.rate||0):0;
 const invGoods=x=>x.lines.reduce((s,l)=>s+l.q*l.pr,0)-(+x.disc||0);
 const liveI=()=>I.filter(x=>!x.void);
+/* 8 أجرة التوصيل تندفع، ما تصير دين. بالفواتير الجديدة (dp) الواصل بيه أجرة التوصيل، فالواصل للمحل = الواصل − التوصيل */
+const shopPaid=x=>x.dp?Math.max(0,(+x.paid||0)-dlTot(x.dl)):Math.max(0,Math.min(+x.paid||0,(+x.tot||0)-dlTot(x.dl)));
 /* العدد ويا الكلمة بالعربي: مادة وحدة، مادتين، 3 مواد، 11 مادة */
-const W_={m:['مادة','مادة وحدة','مادتين','مواد'],c:['زبون','زبون واحد','زبونين','زبائن'],i:['فاتورة','فاتورة وحدة','فاتورتين','فواتير'],k:['كارتونة','كارتونة وحدة','كارتونتين','كراتين'],n:['ملاحظة','ملاحظة وحدة','ملاحظتين','ملاحظات']};
+const W_={m:['مادة','مادة وحدة','مادتين','مواد'],c:['زبون','زبون واحد','زبونين','زبائن'],i:['فاتورة','فاتورة وحدة','فاتورتين','فواتير'],k:['كارتونة','كارتونة وحدة','كارتونتين','كراتين'],n:['ملاحظة','ملاحظة وحدة','ملاحظتين','ملاحظات'],g:['تغيير','تغيير واحد','تغييرين','تغييرات']};
 const nW=(n,w)=>{n=Math.round(+n||0);const t=W_[w];return n===0?'ولا '+t[0]:n===1?t[1]:n===2?t[2]:n>=3&&n<=10?n+' '+t[3]:f0(n)+' '+t[0]};
 const nextNo=()=>'INV-'+String((+S.invSeq||0)+1).padStart(4,'0');
 const newInv=()=>({cu:C.findIndex(c=>!c.gone),lines:[],disc:0,paid:0,cur:'IQD',dl:{z:'',ctn:null,rate:null}});
