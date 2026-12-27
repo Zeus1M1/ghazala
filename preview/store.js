@@ -10,6 +10,7 @@ const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 let CFG=DEMO?{api:'demo',key:'demo'}:lsGet(LS.cfg,null);
 let OUT=lsGet(LS.out,[]);
+let CN=0,LSF={out:false,st:false};
 let REV=0,syncState='',syncErr='',flushing=false,retryT=null,loadedOnce=false;
 
 let DEMO_SEED=null;
@@ -51,10 +52,23 @@ const op={
 function commit(ops){
  ops=ops.filter(o=>o&&(o.t==='S'||o.t==='PH'?Object.keys(o.v||{}).length:(o.v||[]).length));
  if(!ops.length)return;
- OUT.push({id:uid(),ops});lsSet(LS.out,OUT);saveLocal();flush();
+ CN++;OUT.push({id:uid(),ops});saveOut();saveLocal();flush();
+}
+/* 3 و6 طابور التغييرات أهم شي بالموبايل: إذا الذاكرة امتلت، تنشال الصور (ترجع من الشيت)، وبعدها الصور الكبيرة من الطابور.
+ الصور اللي ما انحفظت بالموبايل ترجع إذا انستورد نفس الشيت مرة ثانية. */
+const LSPHL=LSP+'phlost';
+function saveOut(){
+ if(lsSet(LS.out,OUT)){LSF.out=false;return}
+ try{localStorage.removeItem(LS.photos)}catch(e){}
+ if(lsSet(LS.out,OUT)){LSF.out=false;return}
+ const lite=keepT=>OUT.map(b=>({id:b.id,ops:b.ops.map(o=>o.t!=='PH'?o:keepT?{t:'PH',v:Object.fromEntries(Object.entries(o.v||{}).map(([k,x])=>[k,typeof x==='string'?{t:x}:{t:(x&&x.t)||''}]))}:null).filter(Boolean)}));
+ if(lsSet(LS.out,lite(true))){lsSet(LSPHL,Math.max(1,lsGet(LSPHL,0)));LSF.out=false;return}
+ if(lsSet(LS.out,lite(false))){lsSet(LSPHL,2);LSF.out=false;return}
+ LSF.out=true;
 }
 function saveLocal(){
- lsSet(LS.state,{S,P,C,I,SH:SH.filter(x=>x.saved).map(cleanSH),M,PAY,rev:REV});
+ const st={S,P,C,I,SH:SH.filter(x=>x.saved).map(cleanSH),M,PAY,rev:REV};
+ if(lsSet(LS.state,st))LSF.st=false;else{try{localStorage.removeItem(LS.photos)}catch(e){}LSF.st=!lsSet(LS.state,st)}
  const dr=SH.find(x=>!x.saved);let dc=null;if(dr){dc=JSON.parse(JSON.stringify(dr));(dc.lines||[]).forEach(l=>{delete l.big})}
  if(!lsSet(LS.ui,{D,draft:dc})&&dc){(dc.lines||[]).forEach(l=>{delete l.img});lsSet(LS.ui,{D,draft:dc})}
 }
@@ -67,8 +81,9 @@ async function flush(){
    const b=OUT[0];
    /* rid: رقم الطلب. إذا النت انقطع بعد ما وصل الطلب، الإعادة ما تنكتب مرتين بالشيت */
    const j=await api('save',{ops:b.ops,rid:b.id});
-   REV=j.rev;OUT.shift();lsSet(LS.out,OUT);
+   REV=j.rev;OUT.shift();saveOut();
   }
+  try{localStorage.removeItem(LSPHL)}catch(e){}
   setSync('ok');
  }catch(e){
   setSync('bad',e.offline?'ماكو إنترنت':e.message);
@@ -107,9 +122,12 @@ async function loadRemote(){
  if(!CFG)return false;
  if(OUT.length){await flush();if(OUT.length)return false}
  setSync('loading');
- try{const d=await api('load');
-  if(OUT.length){setSync('ok');return false}
-  applyData(d);PH={};Object.entries(d.photos||{}).forEach(([k,v])=>{if(typeof v==='string'&&v.startsWith('data:image')&&!((S.gone||{}).p||[]).includes(k))PH[k]=v});savePhotos();saveLocal();loadedOnce=true;setSync('ok');return true}
+ /* 1 إذا انحفظ شي وهو دا يحدّث، التحديث ممكن يكون أقدم من الحفظ، فما ينطبق */
+ const c0=CN,have={};Object.keys(PH).forEach(k=>{if(typeof PH[k]==='string')have[k]=PH[k].length});
+ try{const d=await api('load',{have});
+  if(OUT.length||CN!==c0){setSync(OUT.length?syncState:'ok');return false}
+  /* 6 الصورة اللي عندك نفسها: الخادم يرجع 1 بدالها */
+  const ph0=PH;applyData(d);PH={};Object.entries(d.photos||{}).forEach(([k,v])=>{if(v===1)v=ph0[k];if(typeof v==='string'&&v.startsWith('data:image')&&!((S.gone||{}).p||[]).includes(k))PH[k]=v});savePhotos();saveLocal();loadedOnce=true;setSync('ok');return true}
  catch(e){setSync('bad',e.offline?'ماكو إنترنت':e.message);return false}
 }
 function setCfg(api,key){if(DEMO)return;CFG={api:String(api).trim(),key:String(key).trim()};lsSet(LS.cfg,CFG)}
