@@ -142,6 +142,16 @@ function retParts(l,q){const L=partsLeft(l),out=[];let left=q;for(let i=L.length
 function retEvents(x){const by={},o=[];(x.lines||[]).forEach(l=>(l.rt||[]).forEach(r=>{let e=by[r.id];if(!e){e=by[r.id]={id:r.id,d:r.d,v:0,q:0,items:[]};o.push(e)}e.v+=+r.v||0;e.q+=+r.q||0;e.items.push({k:l.k,q:+r.q||0,v:+r.v||0})}));return o}
 const invGoods=x=>x.lines.reduce((s,l)=>s+l.q*l.pr,0)-(+x.disc||0)-retVal(x);
 const liveI=()=>I.filter(x=>!x.void);
+/* تعديل فاتورة محفوظة: القديمة تنلغي وبأول سطر منها رقم الجديدة (ed)، والجديدة بأول سطر منها رقم القديمة (rep). بالأسطر حتى يوصلن للشيت ويا الفاتورة */
+const edTo=x=>(((x&&x.lines)||[])[0]||{}).ed||'';
+const edFrom=x=>(((x&&x.lines)||[])[0]||{}).rep||'';
+const edOld=()=>D&&D.editOf?I.find(v=>v.n===D.editOf&&!v.void)||null:null;
+/* الموجود للتعديل = الموجود بالمخزن + اللي راح يرجع من الفاتورة القديمة لما تنحفظ */
+function edAvail(p,bid){const o=edOld();let n=0;if(o&&p){const b0=((p.b||[])[0]||{}).id;o.lines.forEach(l=>{if(l.k!==p.k)return;partsLeft(l).forEach(y=>{const to=(p.b||[]).some(b=>b.id===y.id)?y.id:b0;if(!bid||to===bid)n+=y.q})})}return availOf(p,bid)+n}
+/* ياخذ من نفس الدفعات اللي طلعت منها الفاتورة القديمة أول، حتى الكلفة والربح يبقون نفسهم، والباقي من الأقدم */
+function takePref(p,q,bid,pref){if(bid||!pref||!pref.length)return take(p,q,bid);const parts=[];let left=q;
+ for(const y of pref){if(left<=0)break;const b=(p.b||[]).find(b=>b.id===y.id);if(!b)continue;const t=Math.min(y.q,b.q,left);if(t>0){b.q-=t;y.q-=t;left-=t;p.stock-=t;parts.push({id:b.id,q:t,c:b.cost.t})}}
+ if(left>0)take(p,left,'').forEach(z=>{const e=parts.find(u=>u.id===z.id&&u.c===z.c);if(e)e.q+=z.q;else parts.push(z)});return parts}
 /* 8 أجرة التوصيل تندفع، ما تصير دين. بالفواتير الجديدة (dp) الواصل بيه أجرة التوصيل، فالواصل للمحل = الواصل − التوصيل */
 const shopPaid=x=>x.dp?Math.max(0,(+x.paid||0)-dlTot(x.dl)):Math.max(0,Math.min(+x.paid||0,(+x.tot||0)-dlTot(x.dl)));
 /* العدد ويا الكلمة بالعربي: مادة وحدة، مادتين، 3 مواد، 11 مادة */
