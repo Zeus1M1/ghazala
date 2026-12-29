@@ -199,11 +199,11 @@ function canvasPdf(cv){return jpegPdf([cvPage(cv)])}
 async function invoiceCanvas(x){
  const c=C[x.cu]||{ar:'',en:''},ar=(x.lang||'ar')==='ar',en=!ar,cu=x.cur||'IQD';
  try{await document.fonts.load('600 26px "IBM Plex Sans Arabic"');await document.fonts.load('400 22px "IBM Plex Sans Arabic"')}catch(e){}
- const T=ar?{t:'فاتورة',d:'التاريخ',to:'الزبون',it:'المادة',q:'العدد',p:'سعر الدرزن',a:'المبلغ',sub:'المجموع',disc:'الخصم',dl:'التوصيل',ctn:'كارتونة',net:'الصافي',paid:'الواصل',rest:'الباقي',prev:'الحساب السابق',all:'مجموع الحساب',pcs:'قطعة',cr:'له'}
-  :{t:'Invoice',d:'Date',to:'Customer',it:'Item',q:'Qty',p:'Price / dz',a:'Amount',sub:'Subtotal',disc:'Discount',dl:'Delivery',ctn:'ctn',net:'Total',paid:'Paid now',rest:'Left to pay',prev:'Earlier balance',all:'Total balance',pcs:'pcs',cr:'credit'};
+ const T=ar?{t:'فاتورة',d:'التاريخ',to:'الزبون',it:'المادة',q:'العدد',p:'سعر الدرزن',a:'المبلغ',sub:'المجموع',disc:'الخصم',dl:'التوصيل',ctn:'كارتونة',net:'الصافي',paid:'الواصل',rest:'الباقي',prev:'الحساب السابق',all:'مجموع الحساب',pcs:'قطعة',cr:'له',rt:'مرتجع',after:'الصافي بعد المرتجع'}
+  :{t:'Invoice',d:'Date',to:'Customer',it:'Item',q:'Qty',p:'Price / dz',a:'Amount',sub:'Subtotal',disc:'Discount',dl:'Delivery',ctn:'ctn',net:'Total',paid:'Paid now',rest:'Left to pay',prev:'Earlier balance',all:'Total balance',pcs:'pcs',cr:'credit',rt:'Returned',after:'Total after returns'};
  const bare=n=>money(n,cu,en,x.rate).replace(/ (د\.ع|IQD)$/,'');
  const W=1000,PADX=48,F='"IBM Plex Sans Arabic",Tahoma,sans-serif';
- const sub=x.lines.reduce((s,l)=>s+l.q*l.pr,0),dlv=dlTot(x.dl),net=sub-(+x.disc||0)+dlv,paid=+x.paid||0,rest=Math.max(0,net-paid),prev=x.prev!=null?+x.prev:0,all=prev+net-paid;
+ const sub=x.lines.reduce((s,l)=>s+l.q*l.pr,0),dlv=dlTot(x.dl),net=sub-(+x.disc||0)+dlv,paid=+x.paid||0,rv=retVal(x),rest=Math.max(0,net-rv-paid),prev=x.prev!=null?+x.prev:0,all=prev+net-rv-paid;
  /* الأعمدة بالترتيب المنطقي: المادة، العدد، السعر، المبلغ. العربي من اليمين */
  const colsW=[430,170,160,144],X=[];{let p=PADX;colsW.forEach(w=>{X.push(p);p+=w})}
  const cx=(i,align)=>{const l=X[i],r=X[i]+colsW[i];return ar?(align==='s'?W-l:W-r):(align==='s'?l:r)};
@@ -214,9 +214,11 @@ async function invoiceCanvas(x){
  await Promise.all(x.lines.map(l=>PH[l.k]&&!IMGS[l.k]?new Promise(res=>{const im=new Image();im.onload=()=>{IMGS[l.k]=im;res()};im.onerror=()=>res();im.src=PH[l.k];setTimeout(res,3000)}):null));
  const rows=x.lines.map(l=>{const p=prod(l.k)||{ar:l.k,en:''};const nm=ar?p.ar:(p.en||p.ar);const L=wrap(nm,'500 24px '+F,colsW[0]-16-NUMW-PICW-12);return {l,L,h:Math.max(L.length*32+12,PICW)+24}});
  const tot=[[T.sub,money(sub,cu,en,x.rate)]];if(+x.disc)tot.push([T.disc,money(x.disc,cu,en,x.rate)]);if(x.dl&&dlv)tot.push([T.dl+'  ('+x.dl.ctn+' '+T.ctn+' × '+bare(x.dl.rate)+')',money(dlv,cu,en,x.rate)]);
+ /* المرتجع: كل مادة رجعت بسطر، وبعدها الصافي بعد المرتجع */
+ function rvRows(){if(!rv)return;x.lines.filter(l=>rtQ(l)).forEach(l=>{const p=prod(l.k)||{ar:l.k,en:''};let nm=String(ar?p.ar:(p.en||p.ar));if(nm.length>26)nm=nm.slice(0,25)+'…';tot.push([T.rt+': '+nm+' ('+f0(rtQ(l))+' '+T.pcs+')','− '+money((l.rt||[]).reduce((s,r)=>s+(+r.v||0),0),cu,en,x.rate)])});tot.push([T.after,money(net-rv,cu,en,x.rate),1])}
  /* نقد: بس مبلغ الطلب. دين: الواصل والباقي والحساب */
- if(invCash(x)){if(tot.length===1)tot.length=0;tot.push([tot.length?(ar?'المجموع الكلي':'Total'):(ar?'المجموع':'Total'),money(net,cu,en,x.rate),1])}
- else tot.push([T.net,money(net,cu,en,x.rate),1],[T.paid,money(paid,cu,en,x.rate)],[T.rest,money(rest,cu,en,x.rate)],[T.prev,money(prev,cu,en,x.rate)],[T.all,money(Math.abs(all),cu,en,x.rate)+(all<0?' '+T.cr:''),1]);
+ if(invCash(x)){if(tot.length===1)tot.length=0;tot.push([tot.length?(ar?'المجموع الكلي':'Total'):(ar?'المجموع':'Total'),money(net,cu,en,x.rate),1]);rvRows()}
+ else{tot.push([T.net,money(net,cu,en,x.rate),1]);rvRows();tot.push([T.paid,money(paid,cu,en,x.rate)],[T.rest,money(rest,cu,en,x.rate)],[T.prev,money(prev,cu,en,x.rate)],[T.all,money(Math.abs(all),cu,en,x.rate)+(all<0?' '+T.cr:''),1])}
  const info=!!(c.area||c.ph),xtra=info?40:0;
  /* كليشة آخر الفاتورة: التنبيه بمربع، وبعده الشكر */
  const FT=invFoot(ar),FW=W-2*PADX-48,noteL=wrap(FT.note,'400 21px '+F,FW),thxL=wrap(FT.thx,'500 22px '+F,FW);
