@@ -1001,7 +1001,9 @@ async function checkVer(){try{const r=await fetch('version.json?t='+Date.now(),{
 function upBar(){let b=$('upbar');if(!NEWV){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='upbar';b.className='upbar';b.setAttribute('role','status');$('phone').insertBefore(b,$('main'))}
  b.innerHTML='<span>اكو تحديث جديد للتطبيق</span><button class="btn sm" data-act="appup">حدّث هسه</button>'}
-async function appUp(){try{saveLocal()}catch(e){}try{const rg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(rg)await Promise.race([rg.update(),new Promise(r=>setTimeout(r,2500))])}catch(e){}location.reload()}
+async function appUp(){try{saveLocal()}catch(e){}
+ /* يجيب ملفات التطبيق جديدة، حتى لو المتصفح أو الأندرويد محتفظ بنسخة قديمة */
+ try{await Promise.race([Promise.all(['./','index.html','logic.js','files.js','store.js','app.js'].map(f=>fetch(f,{cache:'reload'}).catch(()=>{}))),new Promise(r=>setTimeout(r,4000))])}catch(e){}try{const rg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(rg)await Promise.race([rg.update(),new Promise(r=>setTimeout(r,2500))])}catch(e){}location.reload()}
 async function start(){
  const c0=readConnectHash(),phl=lsGet(LSPHL,0);
  loadLocal();
