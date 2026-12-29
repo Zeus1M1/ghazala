@@ -121,7 +121,26 @@ const ctnTxt=p=>{if(!p.pc)return '';const c=Math.floor(p.stock/p.pc),r=p.stock%p
 /* 7 الدولار بسعر صرف الفاتورة نفسها، مو بالسعر الحالي */
 const money=(n,cur,en,r)=>cur==='USD'?'$'+(n/(+r>0?+r:S.iqd)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):f0(n)+(en?' IQD':' د.ع');
 const dlTot=dl=>dl?(+dl.ctn||0)*(+dl.rate||0):0;
-const invGoods=x=>x.lines.reduce((s,l)=>s+l.q*l.pr,0)-(+x.disc||0);
+/* الإرجاع الجزئي: كل سطر بالفاتورة بيه rt = [{id,d,q,v,p:[{id,q,c}]}]
+   q القطع اللي رجعت، v قيمتها (بحصتها من الخصم)، p الدفعات اللي رجعتلها وكلفتها */
+const rtQ=l=>(l.rt||[]).reduce((s,r)=>s+(+r.q||0),0);
+const netQ=l=>(+l.q||0)-rtQ(l);
+const netCost=l=>(+l.q||0)*(+l.c||0)-(l.rt||[]).reduce((s,r)=>s+(r.p||[]).reduce((a,y)=>a+(+y.q||0)*(+y.c||0),0),0);
+const retVal=x=>(x.lines||[]).reduce((s,l)=>s+(l.rt||[]).reduce((a,r)=>a+(+r.v||0),0),0);
+const retSub=x=>(x.lines||[]).reduce((s,l)=>s+rtQ(l)*(+l.pr||0),0);
+/* الخصم اللي بقى على القطع اللي ما رجعت */
+const effDisc=x=>(+x.disc||0)-(retSub(x)-retVal(x));
+/* نسبة اللي يندفع من كل دينار مواد بعد الخصم */
+const discF=x=>{const sub=(x.lines||[]).reduce((s,l)=>s+(+l.q||0)*(+l.pr||0),0);return sub>0?Math.max(0,sub-(+x.disc||0))/sub:1};
+/* الدفعات اللي بعدها طالعة بالسطر (الأصل ناقص اللي رجع) */
+function partsLeft(l){const base=(l.parts&&l.parts.length?l.parts:[{id:'',q:+l.q||0,c:+l.c||0}]).map(y=>({id:y.id,q:+y.q||0,c:+y.c||0}));
+ (l.rt||[]).forEach(r=>(r.p||[]).forEach(y=>{let left=+y.q||0;for(let i=base.length-1;i>=0&&left>0;i--){const b=base[i];if(b.id!==y.id||b.q<=0)continue;const t=Math.min(b.q,left);b.q-=t;left-=t}}));
+ return base.filter(y=>y.q>0)}
+/* ياخذ q قطعة من آخر الدفعات اللي طلع منها السطر */
+function retParts(l,q){const L=partsLeft(l),out=[];let left=q;for(let i=L.length-1;i>=0&&left>0;i--){const t=Math.min(L[i].q,left);if(t>0){out.push({id:L[i].id,q:t,c:L[i].c});left-=t}}return out}
+/* كل مرة إرجاع (ممكن بيها أكثر من مادة) ويا قيمتها */
+function retEvents(x){const by={},o=[];(x.lines||[]).forEach(l=>(l.rt||[]).forEach(r=>{let e=by[r.id];if(!e){e=by[r.id]={id:r.id,d:r.d,v:0,q:0,items:[]};o.push(e)}e.v+=+r.v||0;e.q+=+r.q||0;e.items.push({k:l.k,q:+r.q||0,v:+r.v||0})}));return o}
+const invGoods=x=>x.lines.reduce((s,l)=>s+l.q*l.pr,0)-(+x.disc||0)-retVal(x);
 const liveI=()=>I.filter(x=>!x.void);
 /* 8 أجرة التوصيل تندفع، ما تصير دين. بالفواتير الجديدة (dp) الواصل بيه أجرة التوصيل، فالواصل للمحل = الواصل − التوصيل */
 const shopPaid=x=>x.dp?Math.max(0,(+x.paid||0)-dlTot(x.dl)):Math.max(0,Math.min(+x.paid||0,(+x.tot||0)-dlTot(x.dl)));
@@ -168,7 +187,7 @@ function checks(sh,ci){
 
 /* ---------- المبيع والربح: حساب واحد لكل التقارير ---------- */
 /* كل سطر فاتورة: المبيع = العدد × سعر البيع، والكلفة = العدد × كلفة الدفعة اللي طلع منها */
-function soldBy(IV){const by={};(IV||[]).forEach(x=>(x.lines||[]).forEach(l=>{const o=by[l.k]||(by[l.k]={k:l.k,q:0,amt:0,c:0});o.q+=+l.q||0;o.amt+=(+l.q||0)*(+l.pr||0);o.c+=(+l.q||0)*(+l.c||0)}));return by}
+function soldBy(IV){const by={};(IV||[]).forEach(x=>(x.lines||[]).forEach(l=>{const o=by[l.k]||(by[l.k]={k:l.k,q:0,amt:0,c:0});const n=netQ(l);o.q+=n;o.amt+=n*(+l.pr||0);o.c+=netCost(l)}));return by}
 
 /* ---------- فحص تلقائي: الأرقام لازم تطلع نفسها بكل مكان ---------- */
 /* يرجع قائمة مشاكل بالكلام. فارغة يعني كلشي متطابق. */
@@ -183,10 +202,10 @@ function audit(){
  IV.forEach(x=>{
   const t=(x.lines||[]).reduce((s,l)=>s+l.q*l.pr,0)-(+x.disc||0)+dlTot(x.dl);
   if(!near(t,x.tot))bad.push(`فاتورة ${x.n}: مجموعها ${f0(x.tot)}، بس موادها تطلع ${f0(t)}.`);
-  (x.lines||[]).forEach(l=>{if(l.parts&&l.parts.length){const q=l.parts.reduce((s,y)=>s+(+y.q||0),0);if(!near(q,l.q,0))bad.push(`فاتورة ${x.n}: ${nm(l.k)} مكتوب ${f0(l.q)} قطعة، بس طالع من الدفعات ${f0(q)}.`)}});
+  (x.lines||[]).forEach(l=>{if(rtQ(l)>(+l.q||0))bad.push(`فاتورة ${x.n}: ${nm(l.k)} راجع منها ${f0(rtQ(l))} قطعة، أكثر من اللي انباع ${f0(l.q)}.`);if(l.parts&&l.parts.length){const q=l.parts.reduce((s,y)=>s+(+y.q||0),0);if(!near(q,l.q,0))bad.push(`فاتورة ${x.n}: ${nm(l.k)} مكتوب ${f0(l.q)} قطعة، بس طالع من الدفعات ${f0(q)}.`)}});
  });
  /* الربح من الفواتير وحدة وحدة، لازم يساوي ربح المواد ويساوي مجموع الأقسام */
- const byInv=IV.reduce((s,x)=>s+(x.lines||[]).reduce((a,l)=>a+l.q*(l.pr-(l.c||0)),0),0);
+ const byInv=IV.reduce((s,x)=>s+(x.lines||[]).reduce((a,l)=>a+netQ(l)*l.pr-netCost(l),0),0);
  const K=soldBy(IV),byItem=Object.values(K).reduce((s,o)=>s+o.amt-o.c,0);
  const bySec=S.secs.reduce((s,_,i)=>s+P.filter(p=>p.sec===i).reduce((a,p)=>a+(K[p.k]?K[p.k].amt-K[p.k].c:0),0),0);
  if(!near(byInv,byItem))bad.push(`الربح من الفواتير ${f0(byInv)}، بس من المواد ${f0(byItem)}.`);
