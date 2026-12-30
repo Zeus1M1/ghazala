@@ -111,7 +111,11 @@ function fam(h){if(!h)return '';const r=parseInt(h.slice(0,2),16)/255,g=parseInt
 const autoCat=h=>{const c=S.cats.find(c=>c.f===fam(h));return c?c.id:''};
 const sw=(f,h)=>`<span class="sw${f?'':' none'}" style="${f?'background:#'+(h||FAMC[f]):''}" aria-hidden="true"></span>`;
 const catGroups=sh=>S.cats.map(c=>{const L=sh.lines.filter(l=>l.cat===c.id);return {...c,L,cbm:L.reduce((s,l)=>s+l.ctn*l.cbm,0)}});
-function waNum(ph){let d=String(ph||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);
+/* البحث يسامح: أرقام عربية أو فارسية تصير إنكليزية، والهمزات والتاء المربوطة والياء والحركات ما تفرق */
+const DIG=v=>String(v==null?'':v).replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x660)).replace(/[\u06F0-\u06F9]/g,d=>String(d.charCodeAt(0)-0x6F0)).replace(/\u066B/g,'.').replace(/\u066C/g,',');
+const fold=v=>DIG(v).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0629/g,'\u0647').replace(/[\u0649\u06CC]/g,'\u064A').replace(/\u0624/g,'\u0648').replace(/\u0626/g,'\u064A').replace(/\u06A9/g,'\u0643').replace(/\s+/g,' ').trim();
+const hit=(hay,t)=>{const n=fold(t);if(!n)return true;const h=fold(hay);return h.includes(n)||h.replace(/ /g,'').includes(n.replace(/ /g,''))};
+function waNum(ph){let d=DIG(ph).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);
  if(d.startsWith('964')){}else if(d.startsWith('0'))d='964'+d.slice(1);else if(d.length===10&&d[0]==='7')d='964'+d;
  if(d.startsWith('964'))return /^9647\d{9}$/.test(d)?d:'';return d.length>=10&&d.length<=15?d:''}
 const waShow=d=>d.startsWith('964')?'+964 '+d.slice(3,6)+' '+d.slice(6,9)+' '+d.slice(9):'+'+d;
