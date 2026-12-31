@@ -1027,7 +1027,7 @@ function splitLines(){
  if(tp.size){commit([op.P(...tp),...[...tsh].map(op.SH),op.S()]);return tp.size/2|0||1}
  commit([op.S()]);return 0}
 /* شريط التحديث: إذا انرفعت نسخة جديدة والتطبيق مفتوح، يطلع شريط فوك وزر يحدّثه (بالمتصفح وبتطبيق الأندرويد) */
-const APPV='gz-v37';let NEWV='';
+const APPV='gz-v38';let NEWV='';
 async function checkVer(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r||!r.ok)return;const j=await r.json();const v=j&&String(j.v||'');if(v&&v!==APPV&&v!==NEWV){NEWV=v;upBar()}}catch(e){}}
 function upBar(){let b=$('upbar');if(!NEWV){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='upbar';b.className='upbar';b.setAttribute('role','status');$('phone').insertBefore(b,$('main'))}
